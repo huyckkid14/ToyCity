@@ -1,0 +1,627 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Button Bay • Live city</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#142136;color:white;font:600 14px system-ui;overflow:hidden;user-select:none}
+canvas{width:100vw;height:100dvh;display:block;touch-action:none;cursor:grab}
+header,footer,.panel,nav,#select{display:flex;align-items:center;gap:7px}
+header,footer{transform:translateZ(0);position:fixed;left:22px;right:22px;pointer-events:none}
+header{top:22px;justify-content:space-between}footer{bottom:22px;flex-direction:column;gap:10px}
+.panel,nav,#select{pointer-events:auto;background:#111e33f2;border:1px solid #ffffff32;box-shadow:0 4px 20px #10203b3b;border-radius:17px;padding:6px}
+.brand{padding:10px 16px;font-size:18px;font-weight:850;letter-spacing:-.5px}
+.logo{width:30px;height:18px;background:#ffc53b;box-shadow:inset 0 -5px #e99618;border-radius:3px;position:relative;margin:5px 6px 0 0}
+.logo:before{content:'';position:absolute;top:-4px;left:4px;background:#ffda65;width:8px;height:5px;box-shadow:14px 0 #ffda65;border-radius:2px}
+button{color:inherit;font:inherit;border:0;border-radius:11px;padding:11px 13px;background:transparent;cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:center;justify-content:center}
+button:hover{background:#ffffff26}button[aria-pressed=true]{background:#ffca40;color:#142039}button:focus-visible{outline:3px solid #30dfee}
+kbd{font:600 11px system-ui;background:#ffffff24;padding:2px 5px;border-radius:5px;box-shadow:0 1px #ffffff54}
+button[aria-pressed=true] kbd{background:#16223920}#select{padding:4px 7px;font-size:13px;gap:11px}
+#select button,.panel button{font-size:19px;padding:7px 10px;min-width:36px}#info{display:flex;align-items:center;gap:7px}
+#info i{width:12px;height:12px;border-radius:4px}#help{position:fixed;top:82px;left:22px;background:#111e33ef;border-radius:12px;padding:13px 16px;font-size:12px;line-height:2.2}
+[hidden]{display:none!important}#zoom{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}#pause{font-size:14px}
+@media(max-width:1400px){header,footer{left:8px;right:8px}header{top:10px}footer{bottom:10px}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}nav button{font-size:11px;padding:8px 5px}nav kbd,#zoom{display:none}.brand{font-size:14px;padding:10px}.panel button{padding:4px;min-width:25px}.panel{gap:1px}#help{left:8px;top:65px}}
+#stamp{contain:layout style;transform:translateZ(0);display:grid;grid-template-columns:auto auto;align-items:center;gap:5px 16px;padding:4px 0;font:700 16px/1.15 ui-monospace,Menlo,monospace;letter-spacing:.4px;text-shadow:0 1px 3px #000,0 0 2px #000}
+#stamp time{grid-column:1/-1;white-space:pre}
+#info{font-variant-numeric:tabular-nums}#stampSpeed{text-align:right;white-space:pre}
+#help{top:100px}
+@media(max-width:650px){#stamp{font-size:11px;gap:4px 6px;padding:7px;letter-spacing:0}#help{top:67px}}
+@media(max-width:350px){header:has(#stamp:not([hidden])){flex-wrap:wrap}#help{top:105px}}
+@media(max-width:610px){nav{grid-template-columns:repeat(3,1fr)}}
+
+#gps{position:fixed;right:20px;bottom:124px;z-index:3}
+#gpsPane,#showGPS{background:#111e33f7;border:1px solid #ffffff40;border-radius:16px;box-shadow:0 5px 22px #0c183b44}
+#gpsPane{width:290px;overflow:hidden}
+#gpsBar{display:flex;align-items:center;padding:8px;gap:7px}
+#gpsBar strong{font-size:13px;flex:1}#gpsIcon{font-size:25px;color:#48e1ff}
+#gpsDist{color:#50e7ff;font-variant-numeric:tabular-nums;font-size:12px}
+#gpsMap{width:100%;height:auto;cursor:zoom-in}
+#gpsZoom{width:100%;padding:0;border-radius:0}
+#gpsGoal{width:100%;justify-content:space-between;color:#ffce58;font-size:13px}
+#gpsGoal:after{content:'⌃';font-size:16px}
+#hideGPS{padding:5px 8px}
+#places{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;max-height:calc(100dvh - 285px);overflow:auto}
+#places:not([hidden])~#gpsZoom{display:none}
+#places button{font-size:12px;padding:10px 5px;white-space:normal}
+#places button:disabled{opacity:.4;cursor:default}
+#places button:last-child{grid-column:1/-1}
+@media(max-width:1400px){#gps{bottom:158px;right:12px}}
+@media(max-width:700px),(max-height:590px){#gpsPane{width:232px}#gps{bottom:174px;right:6px}#gpsBar{padding:4px}#gpsGoal{padding:6px}#places{max-height:130px}}
+@media(max-height:480px){#gps{bottom:100px}#gpsMap{max-height:90px;object-fit:cover}}
+</style>
+<canvas aria-label="Animated toy city"></canvas>
+<output hidden id="timing" style="position:fixed;top:76px;left:18px;background:#10223ce6;padding:6px 10px;border-radius:8px;font:12px monospace;pointer-events:none"></output>
+<header><div id="stamp" hidden><span id="cameraID"></span><span id="stampSpeed"></span><time id="stampTime"></time></div><div id="brand" class="panel brand"><span class="logo"></span>Button Bay</div>
+<div class="panel"><button id="pause" title="Pause or play (Space)">❚❚</button><button id="out" aria-label="Zoom out">−</button><span id="zoom"></span><button id="in" aria-label="Zoom in">+</button><button id="reset" title="Reset camera (R)">↺</button><button id="hint" aria-label="Controls">?</button></div></header>
+<div id="help" hidden><kbd>W A S D</kbd> or drag to explore<br><kbd>B</kbd> Highway · <kbd>M</kbd> Whole city<br><kbd>H</kbd> West cottages · <kbd>C</kbd> Lakeside<br><kbd>↑ ↓</kbd> or scroll to zoom<br><kbd>1 – 9, 0</kbd> Switch cameras · 0 Rail CCTV · <kbd>−</kbd> Train<br><kbd>← →</kbd> Change car, junction, pedestrian or cyclist<br><kbd>V</kbd> Train — Chase → Cab → Passenger<br><kbd>N</kbd> Navigation map<br><kbd>E</kbd> Highway — take next exit<br><kbd>E</kbd> Toggle bike or pedestrian view<br><kbd>F</kbd> Frame timing<br><kbd>Space</kbd> Pause or play<br><kbd>R</kbd> Reset view<br>Click a house for its doorbell camera. Esc returns to the map.<br>Click any vehicle to follow it from any camera.</div>
+<footer><div id="select"><button id="prev" aria-label="Previous subject">‹</button><span id="info"></span><button id="trainSwitch" hidden title="Cycle train camera" aria-keyshortcuts="V" style="font-size:13px;background:#ffc53b;color:#162239"></button><button id="next" aria-label="Next subject">›</button></div><nav></nav></footer>
+<aside id="gps" hidden aria-label="Navigation">
+<button id="showGPS" title="Open navigation (N)">➤ GPS</button>
+<div id="gpsPane">
+<div id="gpsBar"><span id="gpsIcon"></span><strong id="gpsTip"></strong><span id="gpsDist"></span><button id="hideGPS" aria-label="Minimize navigation">−</button></div>
+<div id="places" hidden></div>
+<button id="gpsZoom" title="Switch between local map and city overview"><canvas id="gpsMap" width="576" height="336" aria-label="Live route map"></canvas></button>
+<button id="gpsGoal">Choose destination</button>
+</div></aside>
+<script>
+function isCircle(x,z){
+ const even=n=>((Math.round(n/64)+3)%7+7)%7%2===1
+ return Math.abs(x)<192&&even(x)&&even(z)
+}
+/*SCENE*/
+const $=id=>document.getElementById(id),labels=['City','Cockpit','Chase','Top down','Dashcam','Light','Roundabout','Pedestrian','Bike','Rail CCTV','Train']
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),wrap=x=>x-448*Math.floor((x+192)/448),near=z=>z,mapLimit=v=>clamp(v,-610,610)
+const keys=new Set(),cars=[],lights=[],scales=Array(labels.length+1).fill(1)
+let mode=0,now=0,px=0,pz=0,selected=0,light=0,paused=false,last=performance.now(),drag=null
+// Both lanes carry through traffic. Drivers choose exits before joining a queue.
+/*TRAFFIC*/
+/*ROADWEAR*/
+for(const v of cars){
+ v.model=v.semi?7:fleet[v.id%fleet.length]
+ if(v.model===6)v.c=lemon
+}
+function lamps(x,z){
+ for(let i=0;i<4;i++){
+  base(x,0,z,i*PI/2)
+  const active=laneSignal(now,i,x,z)
+  disc(navy,9.78,3.34,-10.3,.19,6.68)
+  box(navy,5.55,6.66,-10.3,8.68,.16,.17)
+  for(const direction of [-1,1]){
+   const center=laneWidth+direction*inner
+   const inside=direction<0
+   box(ink,center,inside?5.26:5.69,-10.3,1.38,inside?3.66:2.8,.46)
+   for(let k=0;k<4;k++){
+    if(!inside&&k===2)continue
+    const row=k===2?3:k===3?2:k
+    const y=6.56-row*.86
+    const lit=[0xff2020,0xffb500,0x25ff73,0x25ff73][k]
+    const dark=[0x512932,0x514227,0x375b50,0x194634][k]
+    const color=(k===2?active.arrow:active.dot===k)?lit:dark
+    if(k===2)arrowFace(center,y,-10.02,direction,1.15,color)
+    else disc(color,center,y,-10.04,.68,.13,PI/2)
+   }
+   // Split pavement arrow: straight plus the permitted turn.
+   box(white,center,.044,34,.19,.035,3.1)
+   box(white,center+direction*.52,.044,34.15,1.12,.035,.19)
+   for(const s of [-1,1]){
+    box(white,center+s*.23,.046,32.78,.18,.035,.82,s*.68)
+    box(white,center+direction*.8,.046,34.15+s*.2,.7,.035,.18,-direction*s*.68)
+   }
+  }
+  box(white,laneWidth,.045,12.65,6.8,.045,.31)
+ }
+ base()
+}
+// Arrow faces the driver. Its head is mirrored for the right-hand telltale.
+function arrowFace(x,y,z,side,scale,tint){
+ box(tint,x,y,z,.85*scale,.18*scale,.06*scale)
+ for(let s of [-1,1])box(tint,x+side*.29*scale,y+s*.17*scale,z,.51*scale,.18*scale,.06*scale,0,0,-side*s*.76)
+}
+function roundabout(x,z){
+ base(x,0,z)
+ // A pale curb, striped apron and planted island with a toy fountain.
+ disc(white,0,.09,0,8.25,.16)
+ disc(0xb76341,0,.18,0,7.84,.12)
+ disc(green,0,.3,0,6.64,.28)
+ disc(cream,0,.58,0,4.45,.38)
+ disc(0x26bfea,0,.8,0,4.03,.14)
+ disc(white,0,1.15,0,.86,.76)
+ disc(cream,0,1.55,0,2.15,.2)
+ disc(0x55daff,0,1.7,0,1.92,.15)
+ disc(0x6ce6ff,0,2.06,0,.51,.74)
+ for(let j=0;j<24;j++){
+  base(x,0,z,j*PI/12)
+  box(j%2?white:red,0,.235,3.88,.99,.14,.41)
+  if(j%2===0){
+   disc(j%4?lemon:rose,0,.56,2.78,.55,.28)
+   box(cream,0,.035,6.86,1.19,.03,.1)
+  }
+  if(j%6===0){
+   // Lane guidance, yield teeth and a red triangular sign facing the approach.
+   for(let k=0;k<6;k++)for(let m=0;m<3;m++)
+    box(white,.68+k*1.1,.049,12.25+m*.18,.72-m*.24,.04,.2)
+   disc(navy,9.84,1.55,12.5,.13,3.1)
+   for(let k=0;k<10;k++){
+    box(red,9.84,3.55-k*.12,12.5,1.42-k*.136,.13,.13)
+    if(k>0&&k<8)box(white,9.84,3.55-k*.12,12.58,1.02-k*.13,.13,.06)
+   }
+   for(let side of [-1,1])box(white,0,.042,5.41+side*.24,.86,.034,.2,-side*.65)
+  }
+ }
+ base()
+}
+let walkerIndex=24,eyeLevel=false
+let bikeIndex=0,bikeEye=false
+function bikeLabel(){
+ const b=bikes[bikeIndex]
+ const state=b.speed<.05?'Waiting':b.s> -stop?'Crossing':'Riding'
+ const text='Cyclist '+(b.id+1)+' · '+state+' · E '+(bikeEye?'Follow':'Eye level')
+ if($('info').textContent!==text)$('info').textContent=text
+}
+function walkLabel(){
+ const w=walkers[walkerIndex]
+ const state=w.stage==='crossing'?'Crossing':w.stage==='turning'?'At curb':'Waiting'
+ const text='Pedestrian '+(w.id+1)+' · '+state+' · E '+(eyeLevel?'Follow':'Eye level')
+ if($('info').textContent!==text)$('info').textContent=text
+}
+function walkSigns(w,x,z){
+ // Face the walk signal toward the waiting pedestrian.
+ for(let h=0;h<4;h++){
+ // Keep the post immediately behind a followed walker out of the lens.
+ if(mode===7&&w===walkers[walkerIndex]&&h!==w.h)continue
+ const go=h===w.h&&w.stage==='crossing'
+ base(x,0,z,h*PI/2)
+ const sx=w.side+1.05,sz=-w.side
+ disc(navy,sx,1.38,sz,.095,2.7)
+ box(ink,sx,2.58,sz,.84,1.1,.22)
+ const c=go?0x25ff73:0xff3633
+ disc(c,sx,2.89,sz+.135,.19,.06,PI/2)
+ box(c,sx,2.6,sz+.135,.115,.39,.06)
+ for(let side of [-1,1]){
+  box(c,sx+side*.105,2.64,sz+.14,.082,.29,.055,0,0,go?-side*.85:0)
+  box(c,sx+side*(go?.105:.065),2.32,sz+.14,.087,.31,.055,0,0,go?side*.58:0)
+ }
+ }
+ base()
+}
+/*TRAIN*/
+/*GPS*/
+const nav=document.querySelector('nav')
+labels.forEach((s,i)=>{let b=document.createElement('button');b.innerHTML='<kbd>'+(i===10?'−':(i+1)%10)+'</kbd>'+s;b.onclick=()=>change(i);nav.append(b)})
+const clockStart=Date.now()
+const pad2=n=>String(n).padStart(2,'0')
+let lastSecond=-1
+function cameraStamp(){
+ const second=Math.floor(now)
+ if(second!==lastSecond){
+  lastSecond=second
+  const d=new Date(clockStart+second*1000)
+  $('stampTime').textContent=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'  '+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds())
+ }
+ if(mode===4){
+  const speed=String(Math.round(cars[selected].speed*2.236936)).padStart(2,'0')+' MPH'
+  if($('stampSpeed').textContent!==speed)$('stampSpeed').textContent=speed
+ }
+}
+function highwayLabel(){
+ const v=cars[selected],b=v.belt
+ const hint=b.retry?' · Waiting for gap':b.order?' · '+(now<b.order.start?(b.order.offset<0?'Easing off':b.order.offset>0?'Accelerating':'Waiting for gap'):now-b.order.start<b.order.duration?'Changing lanes':'In exit lane')+' · '+Math.max(0,Math.ceil((b.order.due-now)*freewaySpeed))+' m':b.requested?' · Exit requested':b.ramp&&!b.ramp.on?'':' · E Next exit'
+ const text=(b.ramp?(b.ramp.on?'On-ramp':'Exit ramp'):'Beltway')+' · '+vehicleNames[v.model]+' '+(v.id+1)+' · '+Math.round(v.speed*2.236936)+' MPH'+hint
+ if($('info').textContent!==text)$('info').textContent=text
+}
+function update(){
+ showGPS(true)
+ const show=(mode>=4&&mode<=6)||mode===9||mode===11
+ $('brand').hidden=show
+ $('stamp').hidden=!show
+ if(show){
+  $('cameraID').textContent=mode===11?'DOORBELL '+pad2(doorIndex+1):mode===9?'RAIL CAM '+pad2(railIndex+1):mode===4?'DASH '+String(selected+1).padStart(3,'0'):mode===5?'CAM '+pad2(light+1):'CAM '+pad2(lights.length+circle+1)
+  $('stampSpeed').hidden=mode!==4
+  cameraStamp()
+ }
+ Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(mode===j)))
+ $('zoom').textContent=Math.round(scales[mode]*100)+'%'
+ $('trainSwitch').hidden=mode!==10
+ $('prev').hidden=$('next').hidden=!mode||mode===10
+ if(mode>0&&mode<5&&cars[selected].belt)highwayLabel()
+ else if(mode===11)$('info').textContent=doors[doorIndex].street+' · Front door '+(doorIndex+1)+' · Esc to return'
+ else if(mode===10)trainLabel()
+ else if(mode===9)railStatus()
+ else if(mode===8)bikeLabel()
+ else if(mode===7)walkLabel()
+ else $('info').innerHTML=mode===0?'B · Highway &nbsp; M · City &nbsp; H · Cottages &nbsp; C · Lakeside &nbsp; WASD · Move &nbsp; ↑ ↓ · Zoom &nbsp; Click a car or house':mode===6?'Roundabout '+(circle+1)+' / '+circles.length:mode===5?'Traffic light '+(light+1)+' / '+lights.length:'<i style="background:#'+cars[selected].c.toString(16).padStart(6,'0')+'"></i> '+vehicleNames[cars[selected].model]+' '+(selected+1)+' / '+cars.length
+ canvas.style.cursor=mode?'default':'grab'
+ $('pause').textContent=paused?'▶':'❚❚'
+}
+function change(m){
+ if(m>=5&&m<10&&mode!==m){
+ const source=mode===11?doors[doorIndex]:mode===10?trainCameraPose():mode===9?{x:railSites[railIndex][0],z:railSites[railIndex][1]}:mode===8?bikePosition(bikes[bikeIndex]):mode===7?walkers[walkerIndex]:mode===5?{x:lights[light][0],z:lights[light][1]}:mode===6?{x:circles[circle][0],z:circles[circle][1]}:mode?cars[selected]:{x:px,z:pz}
+ let {x,z}=source
+ const dist=([a,b])=>Math.hypot(near(a,x)-x,near(b,z)-z)
+ const locations=m===9?railSites:m===8?bikes.map(b=>{const {x,z}=bikePosition(b);return [x,z]}):m===7?walkers.map(w=>[w.x,w.z]):m===6?circles:lights
+ const nearest=locations.reduce((a,p,i)=>dist(p)<dist(locations[a])?i:a,0)
+ if(m===9)railIndex=nearest;else if(m===8)bikeIndex=nearest;else if(m===7)walkerIndex=nearest;else if(m===6)circle=nearest;else light=nearest
+ }
+ mode=m;update()
+}
+function step(d){
+ if(mode===10)return
+ if(mode===11)doorIndex=(doorIndex+d+doors.length)%doors.length
+ else if(mode===9)railIndex=(railIndex+d+railSites.length)%railSites.length
+ else if(mode===8)bikeIndex=(bikeIndex+d+bikes.length)%bikes.length
+ else if(mode===7)walkerIndex=(walkerIndex+d+walkers.length)%walkers.length
+ else if(mode===6)circle=(circle+d+circles.length)%circles.length
+ else if(mode===5)light=(light+d+lights.length)%lights.length
+ else if(mode)selected=(selected+d+cars.length)%cars.length
+ update()
+}
+function zoom(d){scales[mode]=clamp(scales[mode]*Math.exp(d),mode===0?Math.min(139,177*innerHeight/innerWidth)/overviewHeight():.72,mode===0?12:mode===3?3:1.8);update()}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1)
+$('out').onclick=()=>zoom(-.2);$('in').onclick=()=>zoom(.2)
+$('pause').onclick=()=>{paused=!paused;update()}
+$('hint').onclick=()=>{$('help').hidden=!$('help').hidden}
+$('reset').onclick=()=>{scales[mode]=1;if(!mode)px=pz=0;update()}
+function cycleTrain(){
+ if(mode!==10)return
+ trainView=(trainView+1)%trainViews.length
+ change(10)
+}
+$('trainSwitch').onclick=cycleTrain
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+ if((e.code==='KeyE'||e.key.toLowerCase()==='e')&&mode>=1&&mode<=4&&cars[selected].belt){
+  e.preventDefault()
+  if(!e.repeat){requestExit(cars[selected],now);highwayLabel()}
+  return
+ }
+ if(mode!==10)return
+ if(e.code!=='KeyV'&&e.key.toLowerCase()!=='v')return
+ e.preventDefault()
+ if(e.repeat)return
+ cycleTrain()
+},true)
+onkeydown=e=>{
+ if(e.defaultPrevented)return
+ if(e.ctrlKey||e.metaKey||e.altKey)return
+ let k=e.key.toLowerCase()
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()
+ keys.add(k)
+ if(e.repeat)return
+
+ if(k==='n'&&mode>=1&&mode<=4)toggleGPS()
+ if(k==='e'&&mode===8){bikeEye=!bikeEye;update()}
+ if(k==='e'&&mode===7){eyeLevel=!eyeLevel;update()}
+ if(k==='f'){ $('timing').hidden=!$('timing').hidden; resetMeter() }
+ if(k==='m')overview()
+ if(k==='b'){
+  selected=cars.findIndex(v=>v.belt?.r===2.8&&!v.belt.order&&v.x< -355&&v.x> -423&&v.z< -309)
+  if(selected<0)selected=cars.findIndex(v=>v.belt&&!v.belt.ramp&&!v.belt.order&&Math.abs(v.belt.r)<7)
+  scales[3]=1;change(3)
+ }
+ if(k==='h'||k==='c'){px=k==='h'?-224:433;pz=k==='h'?32:0;scales[0]=k==='h'?1.35:Math.min(139,177*innerHeight/innerWidth)/Math.max(210,220*innerHeight/innerWidth);change(0)}
+ if(k==='-'||e.code==='NumpadSubtract')change(10)
+ if(k==='0')change(9)
+ if(/^[1-9]$/.test(k))change(+k-1)
+ if(k==='arrowleft'||k==='arrowright')step(k==='arrowleft'?-1:1)
+ if(k===' ')$('pause').click()
+ if(k==='r')$('reset').click()
+ if(k==='?')$('hint').click()
+ if(k==='escape'){change(0);$('help').hidden=true}
+}
+onkeyup=e=>keys.delete(e.key.toLowerCase());onblur=()=>keys.clear()
+canvas.onwheel=e=>{e.preventDefault();zoom(clamp(-e.deltaY*.002,-.35,.35))}
+const overviewHeight=()=>Math.min(2550,Math.max(730,1200*innerHeight/innerWidth))
+function startPan(){
+ if(height()>=overviewHeight()-.1){
+  scales[0]=1
+  update()
+ }
+}
+function overview(){
+ px=0;pz=0
+ scales[0]=Math.min(139,177*innerHeight/innerWidth)/overviewHeight()
+ change(0)
+}
+const height=()=>Math.min(overviewHeight(),Math.min(139,177*innerHeight/innerWidth)/scales[0])
+const units=()=>height()*2/(1.86*innerHeight)
+/*PICKING*/
+// Track the display cadence and spread small timing errors over later frames.
+// Keep the elapsed time in reserve so smoothing cannot slow the clock over time.
+let cadence=0,reserve=0
+function pacedStep(elapsed){
+ if(!cadence)cadence=clamp(elapsed,1/120,1/30)
+ // A single dropped frame is not a new refresh rate. Spread its debt
+ // across the following frames without a burst of catch-up simulation.
+ const span=Math.min(elapsed,.15)
+ cadence+=.10*(clamp(span,cadence*.6,cadence*1.5)-cadence)
+ const extra=Math.min(.15,reserve+span)
+ const step=Math.min(extra,cadence+clamp((extra-cadence)*.04,0,cadence*.09))
+ reserve=extra-step
+ return step
+}
+function resize(){
+ const ratio=Math.min(devicePixelRatio,1600/innerWidth,1100/innerHeight)
+ canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio);num('aspect',canvas.width/canvas.height)
+}
+let meterStart=0,meterFrames=0,meterMax=0,meterPauses=0,meterUpdate=0
+function resetMeter(){
+ meterStart=meterFrames=meterMax=meterPauses=meterUpdate=0
+}
+function frameTiming(ms,elapsed){
+ if(!meterStart){meterStart=ms;return}
+ meterFrames++
+ meterMax=Math.max(meterMax,elapsed*1000)
+ if(elapsed>.05)meterPauses++
+ if(ms-meterUpdate>500){
+  meterUpdate=ms
+  $('timing').textContent=Math.round(1000*meterFrames/(ms-meterStart))+' FPS · longest '+Math.round(meterMax)+' ms · '+meterPauses+' over 50 ms'
+ }
+}
+document.addEventListener('visibilitychange',()=>{last=performance.now();cadence=reserve=0;resetMeter()})
+onresize=resize;resize();overview()
+function animate(ms){
+ if(document.hidden){last=ms;requestAnimationFrame(animate);return}
+ const elapsed=Math.max(0,ms-last)/1000
+ last=ms
+ if(!$('timing').hidden)frameTiming(ms,elapsed)
+ const dt=pacedStep(elapsed)
+ if(!paused)now+=dt
+ advance(now)
+ showGPS()
+ if(mode>0&&mode<5){
+  if(cars[selected].belt)highwayLabel()
+  else if(!$('info').firstElementChild)update()
+ }
+ if((mode>=4&&mode<=6)||mode===9||mode===11)cameraStamp()
+ if(mode===10)trainLabel()
+ else if(mode===9)railStatus()
+ else if(mode===8)bikeLabel()
+ else if(mode===7)walkLabel()
+ if(mode===5){
+  let t=now%half
+  const direction=now%cycle<half?'N/S':'E/W'
+  const axis=now%cycle<half?0:1
+  const heads=[axis,axis+2].map(h=>laneSignal(now,h,...lights[light]))
+  const label=heads.map((state,i)=>{
+   const name=direction[2*i]
+   const color=state.dot===3?'#61ff99':state.dot===1?'#ffd346':'#ff7165'
+   return '<span style="color:'+color+'">'+name+' '+(state.arrow?'← ':'')+'●</span>'
+  }).join(' ')
+  const boundary=boundaries.find(v=>v>t)
+  const text='Light '+(light+1)+' · '+label+' · '+Math.ceil(boundary-t)+'s'
+  if(animate.lastLight!==text||!$('info').firstElementChild){$('info').innerHTML=text;animate.lastLight=text}
+ }
+ const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+ if(!mode){
+ if(axis('d','a')||axis('s','w'))startPan()
+ px=mapLimit(px+axis('d','a')*dt*height()*.76)
+ pz=mapLimit(pz+axis('s','w')*dt*height()*.76)
+ }
+ let dz=axis('arrowup','arrowdown')
+ if(dz)zoom(dt*dz*1.38)
+ if(!mode){
+  const limitX=Math.max(0,608-height()*innerWidth/innerHeight/1.86)
+  const limitZ=Math.max(0,388-height()/1.86)
+  px=clamp(px,-limitX,limitX);pz=clamp(pz,-limitZ,limitZ)
+ }
+ const o=cars[selected],f=1,follow=mode>0&&mode<5
+ let x=follow?o.x:mode===6?circles[circle][0]:mode===5?lights[light][0]:px,z=follow?position(o):mode===6?circles[circle][1]:mode===5?lights[light][1]:pz
+ const walker=walkers[walkerIndex]
+ if(mode===7){x=walker.x;z=walker.z}
+ if(mode===8){const rider=bikePosition(bikes[bikeIndex]);x=rider.x;z=rider.z}
+ const engine=mode===10?trainCameraPose():null
+ if(mode===11){x=doors[doorIndex].x;z=doors[doorIndex].z}
+ if(engine){x=engine.x;z=engine.z}
+ ringBell(mode===9?railSites[railIndex][0]:x,mode===9?railSites[railIndex][1]:z)
+ let eye,target,up=[0,1,0],power=1.86
+ if(mode===0||mode===3){
+ eye=[x,mode?19/scales[3]:Math.max(40,height()),z];target=[x,0,z];up=[0,0,mode?-f:-1]
+ }else if(mode===1){
+ eye=[x-.38*f,1.86+.006*Math.sin(now*8),z+.45*f];target=[x-.38*f,1.645,z-f];power=1.37
+ }else if(mode===2){
+ const closeUp=clamp((scales[2]-1)/.8,0,1)
+ if(o.semi){eye=[x,9,z+14];target=[x,1.6,z+3.2+3.1*closeUp]}
+ else {eye=[x,5.6,z+8.5*f];target=[x,1.25,z-3*f+3.7*closeUp]}power=1.71
+ }else if(mode===4){
+ eye=[x,1.9,z-1.13*f];target=[x,1.79,z-2.13*f];power=1.65
+ }else if(mode===11){
+  eye=[x,1.94,z];target=[x,.74,z+doors[doorIndex].dz*7];power=1.18
+ }else if(mode===10){
+  const dx=Math.cos(engine.yaw),dz=Math.sin(engine.yaw)
+  if(trainView===2){
+   const look=smooth(clamp(Math.min(-x-380,550+x)/30,0,1))*smooth(clamp((-z-60)/20,0,1))
+   eye=[x+dz*.81-dx*.35*look,engine.y+3.09,z-dx*.81-dz*.35*look]
+   target=[x+dz*9+dx*4*look,engine.y+2.65,z-dx*9+dz*4*look];power=1.23
+  }else if(trainView===1){
+   eye=[x+dx*2.55,engine.y+3.38+2.55*Math.tan(engine.pitch),z+dz*2.55]
+   target=[x+dx*12,engine.y+2.04+12*Math.tan(engine.pitch),z+dz*12];power=1.36
+  }else{
+   const behind=trainPose(engineDistance()-10)
+   const gallery=smooth(clamp(Math.min(-x-377,546+x)/25,0,1))*smooth(clamp((-z-60)/20,0,1))
+   eye=[behind.x+dz*3.7*gallery,behind.y+9.2-2.8*gallery,behind.z-dx*3.7*gallery]
+   target=[x+dx*2,engine.y+3.05+gallery,z+dz*2];power=1.48-.2*gallery
+  }
+ }else if(mode===9){
+  x=railSites[railIndex][0];z=railSites[railIndex][1]
+  const ang=railSites[railIndex][3],c=Math.cos(ang),s=Math.sin(ang)
+  eye=[x+9.1*c-17*s,13.5,z+17*c+9.1*s];target=[x,1.7,z];power=1.48
+ }else if(mode===8){
+  const b=bikes[bikeIndex],pos=bikePosition(b),dx=Math.sin(pos.yaw),dz=-Math.cos(pos.yaw)
+  x=pos.x;z=pos.z
+  if(bikeEye){
+   const y=2.03+.018*Math.sin(b.run*2.15)
+   eye=[x-dx*.2,y,z-dz*.2];target=[x+dx*7,y-1.56,z+dz*7];power=1.28
+  }else{
+   eye=[x-dx*5.3,3.48,z-dz*5.3];target=[x+dx*2.2,1.22,z+dz*2.2];power=1.55
+  }
+ }else if(mode===7){
+  const dx=Math.sin(walker.yaw),dz=-Math.cos(walker.yaw)
+  if(eyeLevel){
+   const y=walker.floor+1.78+(walker.stage==='crossing'?.026*Math.sin(walker.steps*2):0)
+   eye=[x,y,z];target=[x+dx*8,y-.55,z+dz*8];power=1.35
+  }else{
+   eye=[x-dx*4.4+dz*1.65,3.65,z-dz*4.4-dx*1.65];target=[x+dx*2.3,1.38,z+dz*2.3];power=1.52
+  }
+ }else if(mode===6){
+ eye=[x+9,33,z+19];target=[x,0,z];power=1.65
+ }else{
+ eye=[x+(light%2?10:-10),12,z+(light%4<2?18:-18)];target=[x,0,z];power=1.42
+ }
+ if(!mode)power*=Math.max(40,height())/height()
+ if(mode!==0&&mode!==3)power*=scales[mode]
+ if(follow&&o.belt){
+  const b=o.belt,r=b.ramp
+  const wide=r?smooth(clamp((r.on?b.d:r.length-b.d)/85,0,1)):1
+  const mix=(a,b)=>a+(b-a)*wide
+  if(mode===3)eye[1]=mix(eye[1],116/scales[3])
+  if(mode===2){
+   eye=[x,mix(eye[1],15),mix(eye[2],z+24)]
+   target=[x,mix(target[1],1),mix(target[2],z-24)]
+   power=mix(power,1.43*scales[2])
+  }
+ }
+ if(follow){
+  const external=o.belt&&(mode===2||mode===3)
+  const yaw=o.yaw-(external?o.laneYaw:0),lag=external?o.cameraLag:0
+  const cs=Math.cos(yaw),sn=Math.sin(yaw)
+  const rotate=([a,b,c])=>[x+cs*(a-x-lag)-sn*(c-z),b,z+sn*(a-x-lag)+cs*(c-z)]
+  eye=rotate(eye);target=rotate(target);up=[-sn*up[2],up[1],cs*up[2]]
+ }
+ if(follow&&(o.lane.hole||o.deck)){
+  const dip=roadDip(o),roll=dip*(o.lane.hole?.side||0)
+  if(mode===1||mode===4){
+   const mount=dip+(o.pitch||0)*(mode===1?-.45:1.13)
+   eye[1]+=mount
+   target[1]+=o.lane.hole?dip*1.28:mount+(o.pitch||0)*(mode===1?1.45:1)
+   up=[-Math.cos(o.yaw)*roll*.32,1,-Math.sin(o.yaw)*roll*.32]
+  }else if(mode===2){
+   if(o.deck){eye[1]+=o.deck;target[1]+=o.deck+(o.heave||0)*.65+(o.pitch||0)*1.6}
+   else target[1]+=dip*.65
+  }else if(mode===3){
+   eye[1]+=o.deck?o.deck+(o.heave||0)*1.7:dip*1.7
+  }
+ }
+ const forward=unit(plus(target,mul(eye,-1))),right=unit(cross(forward,up))
+ vec('eye',eye);vec('forward',forward);vec('right',right);vec('up',cross(right,forward));num('zoom',power)
+ vec('focus',[x,0,z])
+ parts=frameParts;parts[0].length=parts[1].length=0;base()
+ const overviewLOD=!mode&&eye[1]>=100
+ const moving=(overviewLOD?overviewStreams:streams)[streamIndex++%streams.length]
+ let rx=!mode?height()*canvas.width/canvas.height/1.86+12:mode===3?45:mode===5?86:76
+ let rz=!mode?height()/1.86+12:mode===3?40:mode===5?95:170
+ if(engine)rx=rz=155
+ if(follow&&o.belt)rx=rz=mode===3?Math.max(110,eye[1]*canvas.width/canvas.height/1.86+15):220
+ const streetView=mode>=7||follow&&mode!==3
+ const horizontalFov=canvas.width/(canvas.height*power)
+ const hidden=(dx,dz,margin)=>{
+  if(!streetView)return false
+  const depth=dx*forward[0]+dz*forward[2]
+  return depth< -margin||Math.abs(dx*right[0]+dz*right[2])>(Math.max(0,depth)+margin)*horizontalFov+margin
+ }
+ if(follow&&Math.abs(Math.sin(o.yaw))>.95)[rx,rz]=[rz,rx]
+ else if(follow&&Math.abs(Math.sin(o.yaw))>.25)rx=rz=Math.max(rx,rz)
+ drawRail(x,z,rx,rz)
+ roadWear(x,z,rx,rz)
+ drawBikes(x,z,rx,rz,hidden)
+ for(const v of cars){
+ v.pickStart??=[0,0];v.pickEnd??=[0,0]
+ v.pickEnd[0]=v.pickEnd[1]=0
+ let p=near(position(v),z),vx=near(v.x,x)
+ if(Math.abs(vx-x)>rx||Math.abs(p-z)>rz||hidden(vx-x,p-z,17))continue
+ v.pickStart[0]=parts[0].length/12;v.pickStart[1]=parts[1].length/12
+ let hero=follow&&o===v
+ if(overviewLOD||(!hero&&(vx-x)**2+(p-z)**2>90*90)){
+  mapVehicle(v,vx,p)
+  v.pickEnd[0]=parts[0].length/12;v.pickEnd[1]=parts[1].length/12
+  continue
+ }
+ car(vx,p,v.yaw,v.c,v.run,1,hero&&mode===4?0:v.model,hero&&mode===1,hero&&mode===1?wheelAngle(v):0,roadDip(v))
+ if(!(hero&&(mode===1||mode===4))){
+  const detail=Math.hypot(vx-eye[0],p-eye[2])<55
+  licensePlate(v,-1,.73,-2.37,detail)
+  if(v.semi)semiTrailer(v,vx,p,detail)
+  else licensePlate(v,1,.96,2.32,detail)
+ }
+ if(v.turn||v.exitSignal){
+  const s=v.left&&!v.exitSignal?-1:1,lamp=v.blink?0xff9b03:0x593123
+  box(ink,s*.94,.98,2.31,.42,.37,.095)
+  box(ink,s*.95,.81,-2.3,.36,.25,.095)
+  box(lamp,s*.94,.98,2.365,.34,.27,.09)
+  box(lamp,s*.95,.81,-2.36,.29,.18,.1)
+  box(lamp,s*1.365,1.47,-.81,.055,.13,.22)
+  if(v.blink)for(let end of [-1,1])box(0xffcf32,s*1.09,1.15,end*1.97,.14,.12,.44)
+ }
+ if(hero&&mode===1){
+  box(ink,-.37,1.68,-.445,.27,.106,.044)
+  for(let s of [-1,1]){
+   const lit=v.blink&&s===(v.left&&!v.exitSignal?-1:1)
+   arrowFace(-.37+s*.06,1.682,-.416,s,.093,lit?0x25ff73:0x344d50)
+  }
+ }
+ if(hero&&mode===4)for(let s of [-1,1]){
+ box(cream,s*.33,1.327,-1.55,.127,.018,1.08);disc(v.c,s*.76,1.357,-1.86,.245,.077)
+ }
+ if(v.springs)pitchBody(v,vx,p)
+ v.pickEnd[0]=parts[0].length/12;v.pickEnd[1]=parts[1].length/12
+ }
+ base()
+ for(const w of walkers){
+  const a=near(w.node.x,x),b=near(w.node.z,z)
+  if(Math.abs(a-x)>rx+14||Math.abs(b-z)>rz+14)continue
+  if(hidden(a-x,b-z,22))continue
+  if(!overviewLOD)walkSigns(w,a,b)
+  if(mode===7&&eyeLevel&&walker===w)continue
+  person(near(w.x,x),near(w.z,z),now,paints[(w.id+2)%8],w.yaw,w.floor,w.stage==='crossing'?w.steps:0)
+ }
+ for(let [a,b] of junctions){
+ a=near(a,x)
+ b=near(b,z)
+ if(Math.abs(a-x)>rx+25||Math.abs(b-z)>rz+42||hidden(a-x,b-z,65))continue
+ if(isCircle(a,b))roundabout(a,b)
+ else if(!overviewLOD){base();lamps(a,b)}
+ for(let side of [-1,1]){
+ if(b<192&&Math.abs(a-x)<51&&Math.abs(b-z)<93)for(let j=0;j<5;j++){
+ let phase=now*.06+j*.93+side
+ const ax=a+side*(10.1+(j%2)*2.35),az=b+32+((b===64||b===-192)?(j%2?10:-10)+4*Math.sin(phase):14*Math.sin(phase))
+ if(mode===7&&Math.hypot(ax-eye[0],az-eye[2])<3.8)continue
+ person(ax,az,now,paints[j],Math.cos(phase)>0?PI:0)
+ }
+ }
+ }
+ base()
+ if(overviewLOD)prepareBackdrop()
+ function drawFrame(pass,picking=false){
+ const cache=overviewLOD&&!picking&&cacheOK
+ const reuse=cache&&cachedX===x&&cachedZ===z&&cachedHeight===eye[1]
+ if(!picking){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,pass?fb:cache&&!reuse?backdrop:null);gl.bindTexture(gl.TEXTURE_2D,pass?null:maps)
+ gl.viewport(0,0,pass?1280:canvas.width,pass?1280:canvas.height)
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ }
+ num('pass',picking?-1:pass);num('shift',0);num('shiftX',0)
+ if(!reuse){
+ ground.forEach(draw=>draw(overviewLOD||pass))
+ for(const tile of trackTiles)if(Math.abs(tile.x-x)<rx+72&&Math.abs(tile.z-z)<rz+72)tile.draw()
+ for(const chunk of highwayTiles)if(Math.abs(chunk.x-x)<rx+130&&Math.abs(chunk.z-z)<rz+130)for(const draw of chunk.draw)draw()
+ if(x-rx< -300)ridge.forEach(draw=>draw(overviewLOD||pass))
+ if(x+rx>295&&Math.abs(z)<rz+104)harbor.forEach(draw=>draw(overviewLOD||pass))
+ if(x+rx>295)for(const block of outskirts)if(Math.abs(z-block.z)<rz+81)block.draw.forEach(draw=>draw(overviewLOD||pass))
+ if(!pass&&mode&&mode!==3)streets.forEach(draw=>draw())
+ for(let tile of tiles){
+ let tz=near(tile.z,z),tx=near(tile.x,x)
+ if(Math.abs(tx-x)>(pass?135:rx+48)||Math.abs(tz-z)>(pass?135:rz+48))continue
+ if(!pass&&hidden(tx-x,tz-z,64))continue
+ num('shift',tz-tile.z);num('shiftX',tx-tile.x);tile.draw.forEach(draw=>draw(overviewLOD||pass||Math.abs(tx-x)>90||Math.abs(tz-z)>90))
+ }
+ if(cache){cachedX=x;cachedZ=z;cachedHeight=eye[1]}
+ }
+ if(cache)copyBackdrop()
+ num('shift',0);num('shiftX',0);moving.forEach((draw,j)=>{
+  if(picking)num('pass',-2-j)
+  draw(pass||(overviewLOD&&!picking)?parts[j]:null,pass)
+ })
+ }
+ if(!overviewLOD)drawFrame(1)
+ drawFrame(0)
+ pickFrame=()=>drawFrame(0,true)
+ requestAnimationFrame(animate)
+}
+requestAnimationFrame(animate)
+</script></html>

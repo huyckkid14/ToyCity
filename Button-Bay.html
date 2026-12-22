@@ -1,0 +1,3708 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Button Bay • Live city</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#142136;color:white;font:600 14px system-ui;overflow:hidden;user-select:none}
+canvas{width:100vw;height:100dvh;display:block;touch-action:none;cursor:grab}
+header,footer,.panel,nav,#select{display:flex;align-items:center;gap:7px}
+header,footer{transform:translateZ(0);position:fixed;left:22px;right:22px;pointer-events:none}
+header{top:22px;justify-content:space-between}footer{bottom:22px;flex-direction:column;gap:10px}
+.panel,nav,#select{pointer-events:auto;background:#111e33f2;border:1px solid #ffffff32;box-shadow:0 4px 20px #10203b3b;border-radius:17px;padding:6px}
+.brand{padding:10px 16px;font-size:18px;font-weight:850;letter-spacing:-.5px}
+.logo{width:30px;height:18px;background:#ffc53b;box-shadow:inset 0 -5px #e99618;border-radius:3px;position:relative;margin:5px 6px 0 0}
+.logo:before{content:'';position:absolute;top:-4px;left:4px;background:#ffda65;width:8px;height:5px;box-shadow:14px 0 #ffda65;border-radius:2px}
+button{color:inherit;font:inherit;border:0;border-radius:11px;padding:11px 13px;background:transparent;cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:center;justify-content:center}
+button:hover{background:#ffffff26}button[aria-pressed=true]{background:#ffca40;color:#142039}button:focus-visible{outline:3px solid #30dfee}
+kbd{font:600 11px system-ui;background:#ffffff24;padding:2px 5px;border-radius:5px;box-shadow:0 1px #ffffff54}
+button[aria-pressed=true] kbd{background:#16223920}#select{padding:4px 7px;font-size:13px;gap:11px}
+#select button,.panel button{font-size:19px;padding:7px 10px;min-width:36px}#info{display:flex;align-items:center;gap:7px}
+#info i{width:12px;height:12px;border-radius:4px}#help{position:fixed;top:82px;left:22px;background:#111e33ef;border-radius:12px;padding:13px 16px;font-size:12px;line-height:2.2}
+[hidden]{display:none!important}#zoom{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}#pause{font-size:14px}
+@media(max-width:1400px){header,footer{left:8px;right:8px}header{top:10px}footer{bottom:10px}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}nav button{font-size:11px;padding:8px 5px}nav kbd,#zoom{display:none}.brand{font-size:14px;padding:10px}.panel button{padding:4px;min-width:25px}.panel{gap:1px}#help{left:8px;top:65px}}
+#stamp{contain:layout style;transform:translateZ(0);display:grid;grid-template-columns:auto auto;align-items:center;gap:5px 16px;padding:4px 0;font:700 16px/1.15 ui-monospace,Menlo,monospace;letter-spacing:.4px;text-shadow:0 1px 3px #000,0 0 2px #000}
+#stamp time{grid-column:1/-1;white-space:pre}
+#info{font-variant-numeric:tabular-nums}#stampSpeed{text-align:right;white-space:pre}
+#help{top:100px}
+@media(max-width:650px){#stamp{font-size:11px;gap:4px 6px;padding:7px;letter-spacing:0}#help{top:67px}}
+@media(max-width:350px){header:has(#stamp:not([hidden])){flex-wrap:wrap}#help{top:105px}}
+@media(max-width:610px){nav{grid-template-columns:repeat(3,1fr)}}
+
+#gps{position:fixed;right:20px;bottom:124px;z-index:3}
+#gpsPane,#showGPS{background:#111e33f7;border:1px solid #ffffff40;border-radius:16px;box-shadow:0 5px 22px #0c183b44}
+#gpsPane{width:290px;overflow:hidden}
+#gpsBar{display:flex;align-items:center;padding:8px;gap:7px}
+#gpsBar strong{font-size:13px;flex:1}#gpsIcon{font-size:25px;color:#48e1ff}
+#gpsDist{color:#50e7ff;font-variant-numeric:tabular-nums;font-size:12px}
+#gpsMap{width:100%;height:auto;cursor:zoom-in}
+#gpsZoom{width:100%;padding:0;border-radius:0}
+#gpsGoal{width:100%;justify-content:space-between;color:#ffce58;font-size:13px}
+#gpsGoal:after{content:'⌃';font-size:16px}
+#hideGPS{padding:5px 8px}
+#places{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;max-height:calc(100dvh - 285px);overflow:auto}
+#places:not([hidden])~#gpsZoom{display:none}
+#places button{font-size:12px;padding:10px 5px;white-space:normal}
+#places button:disabled{opacity:.4;cursor:default}
+#places button:last-child{grid-column:1/-1}
+@media(max-width:1400px){#gps{bottom:158px;right:12px}}
+@media(max-width:700px),(max-height:590px){#gpsPane{width:232px}#gps{bottom:174px;right:6px}#gpsBar{padding:4px}#gpsGoal{padding:6px}#places{max-height:130px}}
+@media(max-height:480px){#gps{bottom:100px}#gpsMap{max-height:90px;object-fit:cover}}
+</style>
+<canvas aria-label="Animated toy city"></canvas>
+<output hidden id="timing" style="position:fixed;top:76px;left:18px;background:#10223ce6;padding:6px 10px;border-radius:8px;font:12px monospace;pointer-events:none"></output>
+<header><div id="stamp" hidden><span id="cameraID"></span><span id="stampSpeed"></span><time id="stampTime"></time></div><div id="brand" class="panel brand"><span class="logo"></span>Button Bay</div>
+<div class="panel"><button id="pause" title="Pause or play (Space)">❚❚</button><button id="out" aria-label="Zoom out">−</button><span id="zoom"></span><button id="in" aria-label="Zoom in">+</button><button id="reset" title="Reset camera (R)">↺</button><button id="hint" aria-label="Controls">?</button></div></header>
+<div id="help" hidden><kbd>W A S D</kbd> or drag to explore<br><kbd>B</kbd> Highway · <kbd>M</kbd> Whole city<br><kbd>H</kbd> West cottages · <kbd>C</kbd> Lakeside<br><kbd>↑ ↓</kbd> or scroll to zoom<br><kbd>1 – 9, 0</kbd> Switch cameras · 0 Rail CCTV · <kbd>−</kbd> Train<br><kbd>← →</kbd> Change car, junction, pedestrian or cyclist<br><kbd>V</kbd> Train — Chase → Cab → Passenger<br><kbd>N</kbd> Navigation map<br><kbd>E</kbd> Highway — take next exit<br><kbd>E</kbd> Toggle bike or pedestrian view<br><kbd>F</kbd> Frame timing<br><kbd>Space</kbd> Pause or play<br><kbd>R</kbd> Reset view<br>Click a house for its doorbell camera. Esc returns to the map.<br>Click any vehicle to follow it from any camera.</div>
+<footer><div id="select"><button id="prev" aria-label="Previous subject">‹</button><span id="info"></span><button id="trainSwitch" hidden title="Cycle train camera" aria-keyshortcuts="V" style="font-size:13px;background:#ffc53b;color:#162239"></button><button id="next" aria-label="Next subject">›</button></div><nav></nav></footer>
+<aside id="gps" hidden aria-label="Navigation">
+<button id="showGPS" title="Open navigation (N)">➤ GPS</button>
+<div id="gpsPane">
+<div id="gpsBar"><span id="gpsIcon"></span><strong id="gpsTip"></strong><span id="gpsDist"></span><button id="hideGPS" aria-label="Minimize navigation">−</button></div>
+<div id="places" hidden></div>
+<button id="gpsZoom" title="Switch between local map and city overview"><canvas id="gpsMap" width="576" height="336" aria-label="Live route map"></canvas></button>
+<button id="gpsGoal">Choose destination</button>
+</div></aside>
+<script>
+function isCircle(x,z){
+ const even=n=>((Math.round(n/64)+3)%7+7)%7%2===1
+ return Math.abs(x)<192&&even(x)&&even(z)
+}
+const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:true}),PI=Math.PI
+const plus=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>mul(a,1/Math.hypot(...a)),cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
+function shader(type,src){
+ let s=gl.createShader(type);gl.shaderSource(s,'#version 300 es\nprecision highp float;\n'+src);gl.compileShader(s)
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s
+}
+const prog=gl.createProgram()
+gl.attachShader(prog,shader(gl.VERTEX_SHADER,`
+layout(location=0) in vec3 p;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec3 center;
+layout(location=3) in vec3 size;
+layout(location=4) in vec3 color;
+layout(location=5) in vec3 spin;
+uniform vec3 eye,right,up,forward,focus;
+uniform float zoom,pass,aspect,shift,shiftX;
+flat out int piece; out vec3 n,col,world,shadow;
+vec2 rot(vec2 a,float t){return mat2(cos(t),sin(t),-sin(t),cos(t))*a;}
+vec3 turn(vec3 a){a.xy=rot(a.xy,spin.z);a.yz=rot(a.yz,spin.y);a.xz=rot(a.xz,spin.x);return a;}
+void main(){
+ piece=gl_InstanceID;world=center+turn(p*size);world.z+=shift;world.x+=shiftX;n=turn(normal);col=color;
+ vec3 r=world-focus;
+ vec3 sun=normalize(vec3(-.65,1.,.43)),b=normalize(cross(vec3(0,1,0),sun));
+ shadow=vec3(dot(r,b)/83.,dot(r,cross(sun,b))/83.,-dot(r,sun)/190.);
+ vec3 d=world-eye;float z=dot(d,forward);
+ gl_Position=pass>0.?vec4(shadow,1):vec4(dot(d,right)*zoom/aspect,dot(d,up)*zoom,z*1.00004-(eye.y>30.?12.:.12),z);
+}`))
+gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`
+flat in int piece; in vec3 n,col,world,shadow;
+uniform highp sampler2DShadow depthMap;
+uniform vec3 eye;
+uniform float pass;
+out vec4 frag;
+void main(){
+ if(pass<0.){
+  frag=vec4(float(piece&255),float((piece>>8)&255),float(piece>>16),-pass-1.)/255.;
+  return;
+ }
+ if(pass>0.){frag=vec4(1);return;}
+ vec3 L=normalize(vec3(-.65,1.,.43)),N=normalize(n),V=normalize(eye-world);
+ vec3 uv=shadow*.5+.5;
+ float light=1.;
+ if(eye.y<100.&&max(abs(shadow.x),abs(shadow.y))<.996){
+ light=texture(depthMap,vec3(uv.xy,uv.z-.00032));
+ }
+ float diffuse=max(dot(N,L),0.);
+ float glint=pow(max(0.,dot(N,normalize(L+V))),38.);
+ vec3 c=col*(vec3(.61,.66,.76)+.1*N.y+vec3(.49,.44,.35)*diffuse*light)+.19*glint*light;
+ c+=.042*pow(1.-max(dot(N,V),0.),3.);
+ if(distance(col,vec3(255.,155.,3.)/255.)<.002)c=vec3(1.45,.64,.025);if(distance(col,vec3(37.,255.,115.)/255.)<.002)c=vec3(.11,1.5,.42);float haze=eye.y>30.?0.:smoothstep(50.,260.,distance(eye,world));
+ frag=vec4(mix(c,vec3(.73,.89,.96),haze*.92),1.);
+}`))
+gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog)
+const locations={},loc=name=>locations[name]??(locations[name]=gl.getUniformLocation(prog,name)),vec=(name,a)=>gl.uniform3fv(loc(name),a),num=(name,v)=>gl.uniform1f(loc(name),v)
+const maps=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,maps)
+gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,1280,1280)
+for(let [k,v] of [[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v)
+const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,maps,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+gl.enable(gl.DEPTH_TEST);gl.clearColor(.63,.86,.97,1)
+function geometry(round,simple=false){
+ let d=[]
+ function quad(a,b,c,e,n){d.push(...a,...n,...b,...n,...c,...n);if(e[0]!==a[0]||e[1]!==a[1]||e[2]!==a[2]){if(e[0]!==c[0]||e[1]!==c[1]||e[2]!==c[2])d.push(...a,...n,...c,...n,...e,...n)}}
+ if(round){
+ for(let i=0;i<(simple?8:16);i++){
+ let a=i*PI/(simple?4:8),b=a+PI/(simple?4:8),P=(t,y)=>[.5*Math.cos(t),y,.5*Math.sin(t)]
+ quad(P(a,-.5),P(b,-.5),P(b,.5),P(a,.5),mul(P(a+PI/16,0),2))
+ for(let s of [-1,1])quad(P(a,s*.5),P(b,s*.5),[0,s*.5,0],[0,s*.5,0],[0,s,0])
+ }
+ }else{
+ for(let j=0;j<3;j++)for(let s of [-1,1]){
+ let q=(x,y,z)=>j===0?[z,x,y]:j===1?[y,z,x]:[x,y,z]
+ let p=(x,y)=>q(x*(simple?.5:.47),y*(simple?.5:.47),s*.5)
+ quad(p(-1,-1),p(1,-1),p(1,1),p(-1,1),q(0,0,s))
+ if(simple)continue; for(let t of [-1,1]){
+ quad(p(t,-1),p(t,1),q(t*.5,.47,s*.47),q(t*.5,-.47,s*.47),unit(q(t,0,s)))
+ for(let u of [-1,1])quad(p(t,u),q(t*.5,u*.47,s*.47),q(t*.47,u*.5,s*.47),p(t,u),unit(q(t,u,s)))
+ }
+ }
+ }
+ return new Float32Array(d)
+}
+const shapes=[geometry(false),geometry(true)]
+function batch(data,i,mesh=shapes[i]){
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao)
+ function upload(a,start,count){
+ let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW)
+ for(let l=0;l<count;l++){gl.enableVertexAttribArray(start+l);gl.vertexAttribPointer(start+l,3,gl.FLOAT,false,12*count,12*l);gl.vertexAttribDivisor(start+l,start?1:0)}
+ return b
+ }
+ upload(mesh,0,2);let capacity=0,buf=upload(new Float32Array(data),2,4),n=data.length/12
+ 
+ let caster
+ if(!data.length&&mesh===shapes[i]){
+  caster=gl.createVertexArray();gl.bindVertexArray(caster)
+  upload(mapShapes[i],0,2)
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf)
+  for(let j=0;j<4;j++){
+   gl.enableVertexAttribArray(2+j)
+   gl.vertexAttribPointer(2+j,3,gl.FLOAT,false,48,j*12)
+   gl.vertexAttribDivisor(2+j,1)
+  }
+ }
+ return (arr,shadow=false)=>{
+ const simple=shadow&&caster
+ gl.bindVertexArray(simple||vao);
+if(arr){gl.bindBuffer(gl.ARRAY_BUFFER,buf);if(arr.length>capacity){capacity=arr.data.length;gl.bufferData(gl.ARRAY_BUFFER,capacity*4,gl.DYNAMIC_DRAW)}if(arr.length)gl.bufferSubData(gl.ARRAY_BUFFER,0,arr.data,0,arr.length);n=arr.length/12}
+ gl.drawArraysInstanced(gl.TRIANGLES,0,(simple?mapShapes[i]:mesh).length/6,n)}
+}
+let parts=[[],[]],origin=[0,0,0],angle=0
+let co=1,si=0;function base(x=0,y=0,z=0,a=0){origin[0]=x;origin[1]=y;origin[2]=z;angle=a;co=Math.cos(a);si=Math.sin(a)}
+function put(type,c,x,y,z,w,h,d,a=0,b=0,r=0){
+
+ parts[type].push(origin[0]+co*x-si*z,origin[1]+y,origin[2]+si*x+co*z,w,h,d,(c>>16)/255,((c>>8)&255)/255,(c&255)/255,a+angle,b,r)
+}
+const box=(c,x,y,z,w,h,d,a,b,r)=>put(0,c,x,y,z,w,h,d,a,b,r),disc=(c,x,y,z,w,h,b=0,r=0)=>put(1,c,x,y,z,w,h,w,0,b,r)
+const cream=0xfff1cd,white=0xfff9ec,navy=0x20344b,ink=0x192638,glass=0x286080,red=0xf24438,lemon=0xffc52c,mint=0x3ed4ae,blue=0x318bea,rose=0xfd7792,orange=0xff8634,green=0x57b85a
+let state=57
+const rng=()=>((state=state*16807%2147483647)/2147483647),pick=a=>a[Math.floor(rng()*a.length)]
+const paints=[red,lemon,mint,blue,rose,orange,cream,0x9b76d6]
+function tree(x,z){
+ disc(0x905340,x,1.45,z,.52,2.9)
+ let c=pick([0x39a863,0x64c84f,0x99cf40])
+ for(let j=0;j<3;j++)disc(c,x,2.6+j*.9,z,3.1-.72*j,1.24)
+ disc(c,x,5,z,.83,.25)
+}
+// The waterfront is a single fixed island. A two-lane road follows the seawall.
+box(0x27a9cf,0,-2,0,3100,1,3100)
+box(0x505e72,0,-1,0,624,1.99,496)
+// One finished grade for the perimeter, bridges and residential streets.
+const coastGrade=.19,coastPaving=0x606d80
+function approachHeight(u){
+ const t=Math.max(0,Math.min(1,(u-219)/9))
+ return coastGrade*t
+}
+function pavementHeight(x,z){
+ return approachHeight(Math.max(Math.abs(x)-64,Math.abs(z)))
+}
+for(let h=0;h<4;h++){
+ const extra=h%2?0:64,depth=64-extra
+ base(-Math.sin(h*PI/2)*depth,0,Math.cos(h*PI/2)*depth,h*PI/2)
+ box(0x43cacc,0,-1.42,261,552+2*extra,.14,28)
+ const opening=u=>!(h%2)&&(Math.abs(Math.abs(u)-128)<16||Math.abs(u-5)<5)||h===1&&(Math.abs(u+96)<6||Math.abs(u+32)<6)||h===3&&[-192,-128,-64,0,64,128,192].some(z=>Math.abs(u-z)<5.5)
+ for(const [lo,hi] of h===1?[[-250,-101],[-91,-37],[-27,250]]:h===3?[[-250,-197],[-187,-133],[-123,-69],[-59,-5],[5,59],[69,123],[133,187],[197,250]]:! (h%2)?[[-314,-144],[-112,1],[10,112],[144,314]]:[[-250-extra,250+extra]]){
+ const mid=(lo+hi)/2
+ box(0x608292,mid,-.52,249,hi-lo,2.32,3)
+ box(cream,mid,.72,249,hi-lo,.3,3.2)
+ box(navy,mid,1.34,250,hi-lo,.15,.2)
+ }
+ for(let i=-248-extra;i<=248+extra;i+=8){
+  if(opening(i))continue
+  box(white,i,1.14,250,.46,1.12,.46)
+  box(i%16?blue:lemon,i,1.75,250,.61,.2,.61)
+ }
+ for(let i=-220-extra;i<222+extra;i+=5){
+  const d=251+((i+220)*31+h*7)%59
+  box(i%3?0x91e7ed:white,i,-1.26,d,2+Math.abs(i%7),.09,.56)
+ }
+ box(0x84c75e,0,.012,235.5,496+2*extra,.03,25)
+ box(coastPaving,0,.12,235,470+2*extra,.14,8.25)
+ box(0x239978,0,.14,229.55,460+2*extra,.08,2.2)
+ // Break the paint at junctions instead of running it across the exits.
+ const count=3+extra/64
+ for(let j=-count;j<=count+1;j++){
+  const lo=j===-count?-230-extra:(j-1)*64+9
+  const hi=j===count+1?230+extra:j*64-9
+  for(let u=lo+2;u<hi-1.3;u+=5)box(lemon,u,.203,235,2.55,.018,.15)
+  for(const s of [-1,1])box(white,(lo+hi)/2,.203,235+s*3.88,hi-lo,.018,.14)
+ }
+ for(let j=-count;j<=count;j++){
+  const x=j*64
+  // A single continuous 2.1% grade avoids transverse seams in the asphalt.
+  const tilt=-Math.atan2(coastGrade,9)
+  const strip=(color,offset,w,y,h)=>box(color,x+offset,coastGrade/2+y,223.5,w,h,9.04,0,tilt)
+  strip(coastPaving,0,14,-.07,.14)
+  strip(lemon,0,.16,.015,.016)
+  for(const s of [-1,1]){
+   strip(0x239978,s*8.35,2.2,-.015,.05)
+   strip(white,s*6.88,.15,.015,.016)
+  }
+  box(coastPaving,x,.12,231.5,14,.14,7.04)
+  box(lemon,x,.204,229.45,.16,.018,2.9)
+  for(const s of [-1,1]){
+   disc(coastPaving,x+s*5.75,.12,233,6,.14)
+  }
+  box(white,x-3.45,.204,230.1,6.6,.018,.34)
+  for(let k=-2;k<=2;k++){
+   const u=x+k*11
+   if(opening(u)||h===1&&opening(u+4))continue
+   box(0x8a582f,u,.77,244,.6,1.55,.6)
+   disc(k%2?0x36a25d:0x6bb13c,u,2.25,244,3.6,2.6)
+   disc(0x93c953,u,3.85,244,2.35,1.1)
+   box(cream,u+4,.56,241,.28,1.1,.28)
+   box(orange,u+4,1.15,241,.33,.22,.33)
+  }
+ }
+ // Rounded road shoulders at the four bends.
+ disc(coastPaving,233+extra,.12,233,12,.14)
+ disc(0x239978,228.6+extra,.14,228.6,4,.08)
+ // Striped harbor lights on the corners.
+ disc(0x566f84,249+extra,-.18,249,11,2.9)
+ for(let k=0;k<5;k++)disc(k%2?white:red,249+extra,2.5+k*2.45,249,6.7-k*.55,2.5)
+ disc(navy,249+extra,13.75,249,6,.65)
+ disc(lemon,249+extra,15.1,249,4.4,2.12)
+ disc(navy,249+extra,16.51,249,5.7,.8)
+ disc(red,249+extra,17.4,249,3.8,1.1)
+}
+base()
+// Clip the pavement of the half blocks facing the sea.
+function trimCoast(){
+ for(const arr of parts){
+  let write=0
+  for(let i=0;i<arr.length;i+=12){
+   let keep=true
+   for(const k of [0,2]){
+    const center=arr[i+k],size=arr[i+k+3]
+    const edge=k===0?287.5:223.5,lo=Math.max(-edge,center-size/2),hi=Math.min(edge,center+size/2)
+    // Stop the original flat lane markings where the sloped ones begin.
+    if(arr[i+1]<.08&&arr[i+4]<.1&&size>1){
+     const limit=edge-4.5
+     if(lo>=limit||hi<=-limit){keep=false;break}
+     if(hi>limit||lo< -limit){
+      const l=Math.max(-limit,lo),r=Math.min(limit,hi)
+      arr[i+k]=(l+r)/2;arr[i+k+3]=r-l
+      continue
+     }
+    }
+    if(hi<=lo){keep=false;break}
+    arr[i+k]=(lo+hi)/2;arr[i+k+3]=hi-lo
+   }
+   if(keep){
+    for(let k=0;k<12;k++)arr[write++]=arr[i+k]
+   }
+  }
+  arr.length=write
+ }
+}
+
+// Westside cottages and eastside courtyard condos. Keep the central paths
+// clear to connect the entrances to the existing sidewalks.
+function housing(i,j){
+ const east=i>=3
+ box(0xe4d5ae,32,.33,32,38,.08,3)
+ box(0xe4d5ae,32,.33,32,3,.08,38)
+ if(east){
+  box(white,32,.4,32,10,.32,19)
+  box(0x28c9ef,32,.6,32,8.5,.12,17.5)
+  for(const s of [-1,1])for(let k=-1;k<=1;k++){
+   box(cream,32+s*6,.52,32+k*4,1.45,.3,2.7)
+   box(k?rose:lemon,32+s*6,.72,32+k*4,1.22,.12,2.3)
+  }
+ }
+ for(const dx of [-1,1])for(const dz of [-1,1]){
+  const x=32+dx*12,z=32+dz*11
+  if(east){
+   const floors=4+Math.abs(j+dz)%3,accent=dz>0?0x149b9a:0x296baf
+   box(cream,x,1.85*floors+.32,z,12,3.7*floors,15)
+   for(let f=0;f<floors;f++){
+    const y=2.2+3.7*f
+    for(const s of [-1,1]){
+     box(glass,x+s*6,y,z,.16,2.48,12.8)
+     for(const u of [-4,0,4])box(white,x+s*6.1,y,z+u,.26,2.8,.3)
+     box(white,x+s*6.8,y-1.39,z,2.3,.32,14.4)
+     box(accent,x+s*7.9,y-.78,z,.18,.93,14.4)
+     box(glass,x,y,z+s*7.53,9.7,2.31,.12)
+     box(accent,x,y,z+s*7.65,.65,3.7,.3)
+    }
+   }
+   const top=floors*3.7+.55
+   box(white,x,top,z,15.9,.58,15.8)
+   box(accent,x,top+.65,z,6,1,5)
+   for(const u of [-4,4])for(const w of [-5,5])disc(cream,x+u,top+.5,z+w,1.7,.55)
+  }else{
+   const start=parts[0].length/12
+   const roof=[0xb04736,0x266781,0x475477,0xe0803a][(j+dx+2*dz+12)%4]
+   box(0xfce3ae,x,3.08,z,12,5.5,11)
+   for(const s of [-1,1]){
+    box(roof,x+s*3.2,7.48,z,7.58,.54,12.9,0,0,-s*.51)
+    for(const d of [-3.8,3.8]){
+     box(white,x+d,3.47,z+5.56*s,2.74,2.7,.24)
+     box(glass,x+d,3.48,z+5.71*s,2.35,2.31,.13)
+     box(cream,x+d,3.48,z+5.82*s,.16,2.31,.16)
+     box(glass,x+6.04*s,3.47,z+d*.75,.18,2.26,3)
+    }
+   }
+   for(let k=0;k<6;k++)box(cream,x,6+k*.52,z,11.8-k*1.98,.55,11)
+   box(roof,x,.35+1.8,z+5.65*dz,2.28,3.6,.28)
+   box(white,x,.55,z+6.35*dz,4,.48,1.4)
+   box(0xe4d5ae,x,.35,z+8*dz,2.45,.08,3)
+   box(0x9f5747,x+3.6,8,z+2,1.65,3.9,1.64)
+   frontDoor(start,origin[0]+x,origin[2]+z+6*dz,dz,origin[0]<0?'West Cottages':'Shore Cottages')
+   box(0x309b60,x-dx*8.64,.95,z,1.1,1.3,15)
+   tree(x+dx*7,z+dz*4)
+   for(let k=-2;k<=2;k++)disc(k%2?rose:lemon,x+k*.78,1,z-dz*6.9,.78,.76)
+  }
+ }
+}
+
+// Use a low-poly mesh for distant city blocks, keeping detailed geometry up close.
+const doors=[],doorGroups=[]
+let doorIndex=0,pickingHomes=false
+function frontDoor(start,x,z,dz,street){
+ const entry={start,end:parts[0].length/12,x,z,dz,street,id:doors.length}
+ doors.push(entry)
+ ;(parts[0].doors??=[]).push(entry)
+}
+const mapShapes=[geometry(false,true),geometry(true,true)]
+function staticBatch(data,i){
+ // Pavement must meet flush. Toy brick bevels otherwise leave dark bands
+ // across joined slabs. Preserve instance order for the picking pass.
+ const surface=[],detail=[]
+ if(i===0)for(let k=0;k<data.length;k+=12){
+  const flat=data[k+4]<=.15&&Math.round(data[k+6]*255)===96&&Math.round(data[k+7]*255)===109&&Math.round(data[k+8]*255)===128
+  for(let j=0;j<12;j++)(flat?surface:detail).push(data[k+j])
+ }
+ const full=batch(surface.length?detail:data,i)
+ const asphalt=surface.length?batch(surface,i,mapShapes[i]):null
+ const pickFull=asphalt&&data.doors?batch(data,i):full
+ const small=[]
+ for(let k=0;k<data.length;k+=12){
+  const w=data[k+3],h=data[k+4],d=data[k+5]
+  if(Math.max(w,h,d)<.9)continue
+  if(data[k+1]>1&&Math.min(w,d)<.27&&Math.max(w,d)<4)continue
+  for(let j=0;j<12;j++)small.push(data[k+j])
+ }
+ const distant=batch(small,i,mapShapes[i])
+ const group=data.doors?doorGroups.push(data.doors)-1:-1
+ return simple=>{
+  if(pickingHomes&&group>=0){
+   num('pass',-4-group)
+   pickFull()
+   num('pass',-1)
+  }else if(simple)distant()
+  else {full();if(asphalt)asphalt()}
+ }
+}
+function mapVehicle(v,x,z){
+ base(x,v.deck||0,z,v.yaw)
+ box(v.c,0,.88,0,2.34,1.35,4.56)
+ box(glass,0,1.71,0,2.02,1.01,3)
+ box(v.c,0,2.25,.08,2.11,.18,2.35)
+ if(v.model===4||v.model===5)box(v.model===4?white:lemon,0,2,.99,2.31,1.75,2.56)
+ if(v.semi){
+  base(x-Math.sin(v.yaw)*1.46,v.deck||0,z+Math.cos(v.yaw)*1.46,trailerYaw(v))
+  box(white,0,2.31,2.96,2.35,2.36,7)
+  box(v.c,0,3.55,2.96,2.39,.14,7)
+ }
+}
+
+const tiles=[],ground=parts.map(staticBatch);parts=[[],[]];
+for(let i=-5;i<=4;i++)for(let j=-4;j<=3;j++){
+ let X=64*i,Z=64*j
+ base(X,0,Z)
+ box(0xc9c9b9,32,.1,32,45.4,.22,45.4);box(0x96cf63,32,.22,32,39,.12,39)
+ for(let s of [-1,1]){
+ 
+ for(let j of [0,1]){
+  const slab=(m,u,v,w,h,d,y)=>box(m,j?v:u,y,j?u:v,j?d:w,h,j?w:d)
+  slab(0x239978,8.35*s,32,2.34,.026,44,.015)
+  for(let edge of [7.18,9.52])slab(white,edge*s,32,.1,.03,44,.032)
+  for(let u of [1,3,5,7,9,55,57,59,61,63])slab(0x43c99b,8.35*s,u,1.8,.025,1.4,.019)
+  slab(white,8.35*s,32,.13,.027,2.1,.043)
+  for(let k of [-1,1])box(white,j?32+s*.8:8.35*s+k*.26,.044,j?8.35*s+k*.26:32-s*.8,.14,.03,.89,(j?PI/2:0)-s*k*.72)
+  slab(white,6.89*s,32,.14,.03,40,.02)
+  for(let d=14.5;d<=50;d+=5)slab(cream,3.45*s,d,.14,.025,2.45,.014)
+ }
+ for(let l=-6.05;l<=6.06;l+=1.1){box(white,l,.018,10.6*s,.62,.03,2.6);box(white,10.6*s,.018,l,2.6,.03,.62)}
+ box(lemon,.13*s,.016,32,.1,.025,38.6);box(lemon,32,.016,.13*s,38.6,.025,.1)
+ }
+ if(i<=-4||i>=3)housing(i,j);else for(let a of [0,1,2,3]){
+ let dx=[1,1,-1,-1][a],dz=[1,-1,-1,1][a]
+ let x=32+(i===2||i===-3?12.15:10)*dx,z=32+(j===1||j===-3||i===-3&&(j===-2||j===-1)?12.15:10)*dz,H=3+Math.floor(rng()*6),wall=pick([0xffab66,0xfa7463,0x47bcbc,0xffd569,0x739de1,0xe488aa,0xa994de])
+ if((i===2||i===-3)&&(j===1||j===-3)&&dx===(i===2?-1:1)&&dz===(j===1?-1:1)){tree(x,z);continue}
+ if(i===-3&&dx===-1&&((j===-2&&dz===-1)||(j===-1&&dz===1)))continue; if((i*7+j*3+a)%11===0){
+ for(let l=-1;l<2;l++)tree(x+l*5,z+3)
+ disc(white,x,.5,z-3,8,.7);disc(0x50cdec,x,.88,z-3,7,.18);disc(cream,x,1.5,z-3,1.3,2)
+ continue
+ }
+ box(wall,x,H*1.7+.32,z,17.5,H*3.4,17.5)
+ for(let f=0;f<H;f++){
+ let y=2+3.4*f
+ box(cream,x,y+1.5,z,17.96,.34,17.96)
+ for(let q=-6;q<=6;q+=3){
+ let pane=rng()<.09?0xffe596:glass
+ box(pane,x+dx*8.76,y,z+q,.23,2.1,2.2)
+ box(pane,x+q,y,z+dz*8.76,2.2,2.1,.23)
+ if(Math.abs(i)<=2&&Math.abs(j)<=2){
+ box(0x80dbee,x+dx*8.9,y+.51,z+q,.08,.52,2)
+ box(0x80dbee,x+q,y+.51,z+dz*8.9,2,.52,.08)
+ }
+ }
+ }
+ let roofY=H*3.4+.53
+ box(wall,x,roofY,z,18.3,.62,18.3)
+ for(let u of [-6,-2,2,6])for(let v of [-6,-2,2,6])disc(wall,x+u,roofY+.52,z+v,2.36,.5)
+ let aw=pick([red,mint,blue,lemon])
+ for(let l=-7;l<=7;l++){
+ box(l%2?white:aw,x+dx*9.65,3,z+l,2.4,.55,1)
+ box(l%2?white:aw,x+l,3,z+dz*9.65,1,.55,2.4)
+ }
+ }
+ for(let l of [20,25,39,44]){tree(11.6,l);tree(52.4,l);tree(l,11.6);tree(l,52.4)}
+
+ if(i===-5||j===-4||i===4||j===3)trimCoast(); tiles.push({x:X+32,z:Z+32,draw:parts.map(staticBatch)});parts=[[],[]]
+}
+base()
+for(let j=0;j<42;j++){
+ let a=j*2.4
+ for(let k=-1;k<=1;k++)box(white,178*Math.cos(a)+k*10,36+j%5*8,178*Math.sin(a),14,k?5:10,11)
+}
+
+const streets=parts.map(staticBatch);parts=[[],[]]
+const overviewStreams=Array.from({length:3},()=>mapShapes.map((mesh,i)=>batch([],i,mesh)))
+const streams=Array.from({length:3},()=>[batch([],0),batch([],1)])
+let streamIndex=0
+class InstanceStream {
+ constructor(){this.data=new Float32Array(12*8192);this.length=0}
+ push(a,b,c,d,e,f,g,h,i,j,k,l){
+  const n=this.length
+  if(n+12>this.data.length){
+   const larger=new Float32Array(this.data.length*2);larger.set(this.data);this.data=larger
+  }
+  const v=this.data
+  v[n]=a;v[n+1]=b;v[n+2]=c;v[n+3]=d;v[n+4]=e;v[n+5]=f
+  v[n+6]=g;v[n+7]=h;v[n+8]=i;v[n+9]=j;v[n+10]=k;v[n+11]=l
+  this.length=n+12
+ }
+}
+const frameParts=[new InstanceStream(),new InstanceStream()]
+
+function person(x,z,t,c,a,floor=.22,gait=null){
+ base(x,floor,z,a)
+ let step=.45*Math.sin(gait??(t*6+x))
+ for(let s of [-1,1]){
+ box(navy,s*.165,.42,step*s*.28,.29,.75,.32,0,step*s)
+ box(ink,s*.165,.15,step*s*.56-.06,.31,.23,.48)
+ box(c,s*.45,1.11,-step*s*.27,.24,.69,.34,0,-step*s)
+ disc(lemon,s*.45,.79,-step*s*.58,.26,.25)
+ disc(ink,s*.13,1.79,-.306,.065,.056,PI/2)
+ }
+ box(c,0,1.12,0,.7,.78,.48);disc(lemon,0,1.74,0,.69,.6)
+ disc(c,0,2.09,0,.77,.23);disc(c,0,2.23,0,.39,.13);box(c,0,2.02,-.37,.62,.1,.42)
+}
+function car(x,z,yaw,c,v,t,model,inside=false,steer=0,dip=0){
+ base(x,dip,z,yaw)
+ let van=model===1
+ box(ink,0,.47,0,2.1,.39,4.08)
+ box(c,0,.88,0,2.28,.67,4.47)
+ box(c,0,1.23,-1.55,2.16,.18,1.22)
+ box(cream,0,.63,2.25,2.1,.19,.18)
+ box(cream,0,.63,-2.25,2.1,.19,.18)
+ box(lemon,0,.87,2.255,.65,.26,.09)
+ box(navy,0,.94,-2.24,.82,.28,.09)
+ if(!inside && model===7)tractorCab(c)
+ else if(!inside && model>=2 && model<=5)workBody(model,c)
+ else if(!inside){
+ if(model===6)taxiTrim()
+ box(glass,0,1.66,van?.48:.28,1.99,van?1.22:.96,van?3.1:2.43)
+ box(c,0,van?2.34:2.17,van?.48:.28,2.12,.22,van?3.28:2.62)
+ for(let s of [-1,1]){
+ for(let k of [-1,1])box(c,s*.951,1.7,van?.48+k*1.48:.28+k*1.15,.14,van?1.23:.96,.17)
+ box(c,s*1.01,1.67,.35,.1,1,.14)
+ box(0x75d2e6,s*1.005,1.9,-.28,.03,.14,.93)
+ for(let l of [-.35,.82])disc(c,s*.54,van?2.52:2.35,l,.52,.17)
+ }
+ box(0x76cde9,0,1.87,van?2.04:1.51,1.66,.16,.045)
+ }else{
+ box(navy,0,1.25,-.83,2.26,.48,.67);box(c,0,1.24,-.466,2.24,.17,.095)
+ box(ink,-.37,1.53,-.57,.98,.36,.18)
+ for(let s of [-1,1]){
+ box(c,1.02*s,1.82,-.94,.17,1.15,.21,0,.21)
+ box(navy,1.04*s,1.26,0,.19,.5,2.1)
+ }
+ box(navy,0,2.21,-.78,2.19,.14,.45)
+ box(ink,.3,2.05,-.67,.62,.22,.08);box(0x8cd4e6,.3,2.05,-.615,.54,.15,.05)
+ for(let j=0;j<2;j++){
+ let u=-.59+j*.44
+ disc(white,u,1.548,-.463,.35,.047,PI/2);disc(navy,u,1.548,-.43,.3,.036,PI/2)
+ let a=.95+.24*Math.sin(t*1.6+j)
+ box(orange,u-.061*Math.sin(a),1.548+.061*Math.cos(a),-.402,.024,.15,.018,0,0,a)
+ }
+ steeringWheel(c,steer)
+ }
+ for(let s of [-1,1]){
+ disc(white,s*.75,.96,-2.246,.41,.127,PI/2)
+ box(0xe52639,s*.8,.97,2.249,.5,.28,.14)
+ box(c,s*1.185,1.47,-.81,.34,.22,.25)
+ for(let j of [-1,1]){
+ let u=j*1.4
+ disc(ink,s*1.055,.49,u,.98,.38,0,PI/2)
+ disc(cream,s*1.263,.49,u,.59,.064,0,PI/2)
+ disc(navy,s*1.31,.49,u,.28,.05,0,PI/2)
+ box(c,s*1.34,.49,u,.03,.47,.082,0,-v*t/.49)
+ }
+ }
+}
+// Measure the change in road heading over the wheelbase, smoothing the
+// entry and exit over several metres. Positive yaw is clockwise in the cab.
+function wheelAngle(v){
+ if(v.belt){
+  const order=v.belt.order
+  const p=order?.duration?clamp((now-order.start)/order.duration,0,1):0
+  return -.32*Math.sign(v.belt.r)*(v.curve?1:0)-.45*Math.sin(2*PI*p)
+ }
+ const path=v.path
+ if(!path)return 0
+ const before=sample(path,v.s-2.25).yaw,after=sample(path,v.s+2.75).yaw
+ const change=Math.atan2(Math.sin(after-before),Math.cos(after-before))
+ return -1.25*Math.tanh(change*1.42)
+}
+function steeringWheel(c,angle){
+ const x=-.38,y=1.228,cs=Math.cos(angle),sn=Math.sin(angle)
+ for(let j=0;j<24;j++){
+  const a=j*PI/12+angle
+  box(j===6?lemon:ink,x+.31*Math.cos(a),y+.31*Math.sin(a),-.16,.09,.092,.081,0,0,a)
+ }
+ disc(ink,x,y,-.16,.26,.13,PI/2)
+ disc(c,x,y,-.08,.151,.07,PI/2)
+ box(ink,x+.168*sn,y-.168*cs,-.16,.06,.26,.065,0,0,angle)
+ for(const side of [-1,1]){
+  box(ink,x+side*.18*cs,y+side*.18*sn,-.16,.27,.055,.07,0,0,angle)
+  const hx=x+side*.31*cs-.025*sn,hy=y+side*.31*sn+.025*cs
+  const dx=hx-(x+side*.375),dy=hy-.82
+  const len=Math.hypot(dx,dy)
+  box(blue,hx-dx/2,hy-dy/2,.006,.136,len,.14,0,0,-Math.atan2(dx,dy))
+  disc(lemon,hx,hy,-.1,.145,.16,PI/2)
+ }
+}
+const vehicleNames=['Car','Minivan','Pickup','Cargo van','Box truck','Dump truck','Taxi','Semi truck']
+const fleet=[0,2,0,3,1,4,0,6,0,5,2,0,1,3,0,0,4,0,6,2,1,0,0]
+function workBody(model,c){
+ const van=model===3, freight=model===4, dump=model===5
+ const top=van?2.65:freight||dump?2.5:2.23
+ const front=van||freight||dump?-1.59:-1.08
+ const rear=van?.04:freight||dump?-.37:.32
+ const mid=(front+rear)/2, depth=rear-front
+ box(glass,0,(top+1.1)/2,mid,2.02,top-1.1,depth)
+ box(c,0,top,mid,2.18,.2,depth+.16)
+ box(0x87deef,0,top-.29,front-.012,1.79,.14,.04)
+ for(const s of [-1,1]){
+  for(const z of [front,rear])box(c,s*.986,(top+1.2)/2,z,.14,top-1.2,.15)
+  disc(c,s*.55,top+.16,mid,.5,.16)
+  box(navy,s*1.14,1.1,rear-.24,.045,.075,.26)
+ }
+ if(van||freight){
+  const roof=freight?3.25:top+.1, end=2.2
+  const start=rear+.065, center=(start+end)/2, len=end-start
+  const body=freight?white:c, stripe=freight?c:cream
+  box(body,0,(roof+1.17)/2,center,2.22,roof-1.17,len)
+  for(const s of [-1,1]){
+   box(stripe,s*1.114,1.65,center,.032,.25,len)
+   box(stripe,s*1.114,1.9,center,.032,.08,len)
+   for(const z of [start+.56,end-.56])disc(body,s*.55,roof+.06,z,.52,.16)
+   box(cream,s*.524,(roof+1.32)/2,2.214,1.01,roof-1.47,.055)
+   box(navy,s*.14,1.72,2.25,.085,.28,.06)
+   box(red,s*.9,roof-.22,2.26,.2,.1,.05)
+  }
+  box(navy,0,(roof+1.3)/2,2.22,.048,roof-1.4,.066)
+ }else{
+  const rim=dump?2.09:1.55, bed=dump?lemon:c
+  const start=rear+.12,len=2.2-start,center=start+len/2
+  box(ink,0,1.225,center,2,.06,len)
+  for(const s of [-1,1]){
+   box(bed,s*1.035,(rim+1.2)/2,center,.19,rim-1.2,len)
+   box(bed,s*1.035,rim,center,.24,.1,len)
+   if(dump)for(let i=0;i<4;i++)box(orange,s*1.14,1.64,start+.26+i*.62,.08,.84,.11)
+  }
+  for(const z of [start,2.15])box(bed,0,(rim+1.2)/2,z,2.12,rim-1.2,.16)
+  if(dump){
+   for(let i=0;i<6;i++)box(i%2?0x8091a3:0x576a7c,i%2?.43:-.43,1.75,center+(Math.floor(i/2)-1)*.69,.81,i%3?.85:1.14,.68,0,.13*i)
+  }else{
+   box(navy,0,1.41,2.24,.45,.09,.04)
+   for(let i=-3;i<=3;i++)box(navy,i*.24,1.268,center,.09,.035,len-.2)
+  }
+ }
+}
+function taxiTrim(){
+ box(ink,0,2.36,.18,.98,.29,.42)
+ box(lemon,0,2.39,.18,.82,.19,.45)
+ for(const s of [-1,1])for(let i=0;i<12;i++)
+  box(i%2?cream:ink,s*1.145,1.1,(i-5.5)*.225,.025,.2,.225)
+}
+
+function tractorCab(c){
+ box(glass,0,1.9,-.76,2.12,1.32,1.53)
+ box(c,0,2.6,-.76,2.24,.25,1.66)
+ box(c,0,2.85,-.53,2.14,.35,1.14)
+ box(navy,0,1.09,-2.26,1,.59,.09)
+ for(let i=-2;i<=2;i++)box(cream,i*.18,1.09,-2.32,.065,.5,.05)
+ for(const s of [-1,1]){
+  disc(c,s*.55,3.09,-.55,.51,.16)
+  box(c,s*1.02,1.9,-1.5,.15,1.35,.14)
+  box(c,s*.97,1.92,-.14,.23,1.4,.39)
+  disc(0xb9c5ce,s*1.1,2.13,.1,.19,2.19)
+  disc(ink,s*1.1,3.23,.1,.14,.02)
+  box(lemon,s*.81,2.61,-1.61,.2,.1,.06)
+ }
+}
+function semiTrailer(v,x,z,detail){
+ // Aim the rear axle along the tractor's recent route.
+ const a=trailerYaw(v)
+ base(x-Math.sin(v.yaw)*1.46,v.deck||0,z+Math.cos(v.yaw)*1.46,a)
+ const trim=v.c===white?blue:v.c
+ box(navy,0,.97,3.82,1.96,.42,5.3)
+ box(white,0,2.35,2.96,2.34,2.22,7)
+ box(trim,0,3.49,2.96,2.39,.13,7.04)
+ for(const s of [-1,1]){
+  for(let j=0;j<7;j++){
+   disc(trim,s*.56,3.61,j,.49,.14)
+   box(0xdadbd4,s*1.175,2.77,j,.045,1.15,.092)
+  }
+  box(trim,s*1.18,1.75,2.96,.06,.61,7)
+  box(lemon,s*1.185,2.13,2.96,.06,.09,7)
+  for(const u of [4.65,5.74]){
+   disc(ink,s*1.04,.51,u,1.02,.41,0,PI/2)
+   disc(cream,s*1.25,.51,u,.59,.08,0,PI/2)
+   disc(navy,s*1.3,.51,u,.29,.04,0,PI/2)
+  }
+  box(cream,s*.568,2.37,6.49,1.08,2.07,.08)
+  box(navy,s*.29,2.37,6.55,.062,1.88,.06)
+  box(trim,s*.44,2.12,6.59,.37,.11,.05)
+  box(red,s*.83,1.03,6.49,.51,.26,.08)
+  const lit=v.blink&&s===(v.left&&!v.exitSignal?-1:1)
+  box(lit?0xff9b03:0x593123,s*.91,3.34,6.56,.39,.24,.09)
+  if(lit)box(0xff9b03,s*.84,1.05,6.57,.52,.28,.09)
+ }
+ box(cream,0,.72,6.46,2.25,.18,.18)
+ licensePlate(v,1,1.03,6.53,detail)
+ base(x,v.deck||0,z,v.yaw)
+}
+
+// Seven-segment plates use the same one-based number as the camera selector.
+const digitMasks=[63,6,91,79,102,109,125,7,127,111]
+const strokes=[[0,.135],[.082,.068],[.082,-.068],[0,-.135],[-.082,-.068],[-.082,.068],[0,0]]
+function licensePlate(v,side,y,z,detail){
+ box(ink,0,y,z,.96,.435,.064)
+ box(lemon,0,y,z+side*.035,.91,.388,.032)
+ if(!detail)return
+ const digits=v.id>=999?4:3
+ for(let i=0,n=v.id+1;i<digits;i++,n=Math.floor(n/10)){
+  const mask=digitMasks[n%10]
+  for(let j=0;j<7;j++){
+   if(!(mask&(1<<j)))continue
+   const [u,w]=strokes[j]
+   box(ink,side*(((digits-1)/2-i)*(digits===4?.218:.272)+u),y+w,z+side*.061,u?.044:.187,u?.142:.043,.022)
+  }
+ }
+}
+
+function humpHeight(d){return Math.abs(d)>=1.25?0:.10*(1+Math.cos(PI*d/1.25))}
+// Shared by the pavement and the vehicle routes. Flat at both bridge ends.
+function lakeBend(x){
+ if(x<=340||x>=492)return 0
+ const a=(x-340)*PI/152
+ return 12*Math.sin(2*a)*Math.sin(a)**2
+}
+const humps=[362,418,478]
+function lakeHome(x,z,side,id){
+ base(x,0,z,side===1?0:PI)
+ const roof=[0x485775,0x984736,0x295e65,0x595268,0x986446][id%5]
+ const wall=[0xffdfa6,0xfff4d9,0x9cc9ce,0xe8ab84,0xc2d697][id%5]
+ const start=parts[0].length/12
+ const h=id%3===1?5.9:3.4
+ box(0xe1d6bf,5,.21,10,4.6,.1,12)
+ box(cream,-1,.21,8,1.3,.1,8)
+ box(wall,-1,h/2+.2,15,10,h,8)
+ for(let k=0;k<6;k++)box(wall,-1,h+.4+k*.44,15,10-k*1.66,.45,8)
+ for(const d of [-1,1]){
+  box(roof,-1+d*2.65,h+1.82,15,6.15,.46,9.3,0,0,-d*.48)
+  for(let y=2;y<h;y+=2.55){
+   box(white,-1+d*3,y,10.94,2.36,1.86,.18)
+   box(glass,-1+d*3,y,10.8,2,1.54,.13)
+   box(cream,-1+d*3,y,10.7,.12,1.6,.1)
+   box(glass,-1+d*5,y,15,.15,1.6,2.3)
+  }
+ }
+ box(roof,-1,1.55,10.9,1.6,2.7,.38)
+ box(white,-1,.4,10,3,.4,2)
+ box(roof,-1,3.12,10,3.5,.25,2.5)
+ for(const d of [-1,1])box(cream,-1+d*1.45,1.78,9.1,.18,2.65,.18)
+ box(wall,5.6,1.72,15,4.8,3.1,6)
+ box(roof,5.6,3.4,15,5.35,.38,6.7)
+ box(white,5.6,1.55,11.9,4,2.6,.2)
+ for(let k=0;k<3;k++)box(0xadbcc2,5.6,.9+k*.65,11.77,3.9,.08,.1)
+ box(0xab6547,-4,h+2,16,1.1,3.6,1.2)
+ box(navy,2,1,6.4,.14,1.6,.14)
+ box(roof,2,1.7,6.4,.52,.5,.72)
+ box(red,2.31,1.9,6.4,.09,.4,.23)
+ frontDoor(start,x-side,z+side*10.52,-side,'Lakeside')
+ tree(-6,8)
+ box(0x33945c,-4,.65,10,3,.95,1)
+ for(let k=0;k<4;k++)disc(k%2?rose:lemon,-5+k*.63,1.19,10,.44,.34)
+ if(id%3===0)car(x+side*5,z+side*8.9,side===1?0:PI,paints[id%8],0,0,0,false,0,.27)
+ base()
+}
+function harborGardens(){
+ base()
+ const paving=coastPaving
+ box(0x43cacc,434,-1.38,0,217,.16,216)
+ box(0x768b98,434,-.64,0,194,1.54,190)
+ box(0x90cf68,434,.06,0,192,.19,188)
+ for(const s of [-1,1]){
+  box(cream,434,.26,s*94,194,.36,2)
+  box(cream,434,.22,s*90,186,.12,3)
+  box(cream,528,.24,s*46,2,.24,92)
+  for(let i=0;i<16;i++)if(s*lakeBend(345+i*11)<3)tree(345+i*11,s*88)
+  // Wooded shoreline and a small fishing pier.
+  for(const [dx,dz,w] of [[-6,-6,25],[2,2,30],[8,9,20],[-3,12,13]]){
+   for(const [c,y,pad] of [[0x58a964,.17,5],[0x57d7cd,.2,2],[0x2898bd,.23,0]])
+    disc(c,420+dx,y,(32+dz)*s,w+pad,.028)
+  }
+  for(let i=0;i<22;i++){
+   const a=i*2.4
+   tree(420+Math.cos(a)*(20+i%4),(32+Math.sin(a)*(21+i%3))*s)
+  }
+  box(0xad7551,433,.42,s*32,12,.36,3)
+  for(let i=0;i<6;i++)box(cream,428+i,.62,s*32,.1,.06,2.9)
+  for(let i=0;i<7;i++)box(0x80e4e3,412+i%3*4,.26,s*(26+i*2),2,.04,.23)
+  // Pocket groves on the quiet side of each pond.
+  const grove=s>0?469:371
+  for(let i=0;i<38;i++){
+   const x=grove+16*Math.sin(i*2.4)*Math.sqrt(i/38)
+   tree(x,s*32+lakeBend(x)+9*Math.cos(i*2.4)*Math.sqrt(i/38))
+  }
+  // Short courts end in circular turnarounds between the through streets.
+  const cx=s>0?371:467,cz=32*s+lakeBend(cx)
+  box(paving,cx,.12,cz-16*s,6,.14,32)
+  disc(paving,cx,.12,cz,17,.14)
+  disc(0x85ca60,cx,.25,cz,6,.26)
+  tree(cx,cz)
+  for(const d of [-1,1]){
+   base(cx+d*13,0,cz)
+   box(cream,0,.35,0,7,.48,4)
+   for(let k=-2;k<=2;k++)tree(0,k*4)
+   base()
+  }
+  for(const x of [345,391,448,494])for(let k=-2;k<=2;k++)tree(x,s*32+lakeBend(x)+k*4)
+ }
+ let id=0
+ for(const z of [-64,0,64]){
+  box(navy,325,-.32,z,33,.75,10)
+  box(paving,319,.12,z,42,.14,8.6)
+  for(const side of [-1,1]){
+   box(cream,325,.62,z+side*4.68,30,.98,.4)
+   for(let k=312;k<=338;k+=5)box(0x168481,k,.9,z+side*4.68,.55,1.45,.62)
+  }
+  for(let x=340;x<505;x+=3){
+   const dz=lakeBend(x+3)-lakeBend(x),len=Math.hypot(3,dz)
+   base(x+1.5,0,z+lakeBend(x)+dz/2,Math.atan2(dz,3))
+   box(paving,0,.12,0,len+.34,.14,8.6)
+   for(const d of [-1,1]){
+    if(z===0&&Math.abs(x+1.5-(d>0?371:467))<4)continue
+    if(x<498)box(0xe8dfc9,0,.19,d*4.89,len+.42,.1,1.24)
+   }
+  }
+  for(const x of humps){
+   base(x,0,z+lakeBend(x),Math.atan2(lakeBend(x+1)-lakeBend(x-1),2))
+   for(let i=-5;i<=5;i++){
+    const y=.19+humpHeight(i*.23)
+    box(ink,i*.23,y-.11,0,.24,.22,7.9)
+    for(let k=-2;k<=2;k++)box(lemon,i*.23,y+.009,k*1.55,.24,.02,.92)
+   }
+   for(const d of [-1,1]){
+    box(navy,d*5,1.4,d*5.8,.14,2.5,.14)
+    box(lemon,d*5,2.55,d*5.8,.12,1,1,0,PI/4)
+    box(ink,d*5,2.53,d*5.8,.16,.16,.69)
+    box(ink,d*5,2.67,d*5.8,.17,.17,.34)
+   }
+  }
+  base()
+  for(const side of [-1,1])for(const x of [353,371,389,451,469,487]){
+   if(z===0&&Math.abs(x-(side>0?371:467))<9)continue
+   lakeHome(x,z+lakeBend(x),side,id++)
+  }
+ }
+ box(paving,505,.12,0,8.5,.14,130)
+ for(const s of [-1,1]){
+  disc(paving,502,.12,s*62,14,.14)
+  for(let k=0;k<14;k++)tree(515+k%2*6,s*(4+k*6))
+  for(let j=0;j<3;j++)box(0xb37646,537,.29,(16+j*21)*s,21,.52,4)
+ }
+ base()
+}
+harborGardens()
+const harbor=parts.map(staticBatch)
+parts=[[],[]]
+
+// Separate northern and southern parcels stop at the existing harbor walls.
+function shoreBlock(side){
+ base()
+ const road=coastPaving
+ box(0x43cacc,437,-1.42,261*side,242,.14,28)
+ box(0x43cacc,544,-1.42,side*138,26,.14,275)
+ box(0x768b98,422,-.75,171.5*side,220,1.53,153)
+ box(0x88cf69,422,.06,171.5*side,220,.18,153)
+ box(cream,422,.3,248*side,220,.5,3)
+ box(cream,531,.3,171.5*side,2,.5,153)
+ box(0xe9d5a8,519,.18,171.5*side,4,.12,147)
+ box(0xe9d5a8,420,.18,112*side,190,.12,3)
+ for(const z of [128,192]){
+  box(road,402,.12,z*side,206,.14,8.6)
+  for(const sign of [-1,1])box(white,403,.205,z*side+sign*3.96,191,.025,.14)
+  for(let x=311;x<495;x+=24){
+   const dir=(z===192?1:-1)*side
+   box(white,x,.215,z*side+dir*1.725,2.55,.04,.22)
+   for(const k of [-1,1])box(white,x+.88*dir,.217,z*side+dir*1.725+k*.33,1.1,.034,.19,-k*dir*.72)
+  }
+  disc(road,502,.12,z*side,14,.14)
+ }
+ box(road,505,.12,160*side,8.6,.14,64)
+ for(const sign of [-1,1])box(white,505+sign*3.95,.21,160*side,.15,.03,55)
+ for(let i=0;i<3;i++){
+  base(338+54*i,0,160*side-32)
+  housing(-4,i)
+ }
+ base()
+ for(let k=0;k<15;k++){
+  tree(326+k*13,side*102)
+  tree(327+k*13,side*239)
+ }
+ for(let k=0;k<4;k++){
+  const x=351+k*46
+  box(0xe4dac2,x,.18,217*side,40,.1,31)
+  if(k%2){
+   box(0x27877a,x,.27,217*side,34,.12,19)
+   for(const d of [-1,1]){
+    box(white,x+d*15,.35,217*side,.16,.03,17)
+    box(white,x,.35,217*side+d*8.5,30,.03,.16)
+   }
+   box(navy,x,.84,217*side,.16,1.2,18)
+  }else{
+   disc(white,x,.34,side*217,23,.32)
+   disc(0x43cacc,x,.5,side*217,21,.12)
+   disc(cream,x,1.1,side*217,4,1.3)
+   disc(0x61e0ed,x,2,side*217,6,.55)
+  }
+ }
+}
+const outskirts=[-1,1].map(side=>{
+ shoreBlock(side)
+ const draw=parts.map(staticBatch)
+ parts=[[],[]]
+ return {z:side*171.5,draw}
+})
+base()
+
+// Reuse the static city color and depth between frames of a stationary map.
+// The regular geometry pass still runs for picking, zoom and camera changes.
+const backdrop=gl.createFramebuffer(),blit=gl.createProgram()
+gl.attachShader(blit,shader(gl.VERTEX_SHADER,`
+void main(){
+ vec2 corner=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+ gl_Position=vec4(corner*2.-1.,0.,1.);
+}`))
+gl.attachShader(blit,shader(gl.FRAGMENT_SHADER,`
+uniform highp sampler2D paint;
+uniform highp sampler2D depths;
+out vec4 result;
+void main(){
+ ivec2 p=ivec2(gl_FragCoord.xy);
+ result=texelFetch(paint,p,0);
+ gl_FragDepth=texelFetch(depths,p,0).r;
+}`))
+gl.linkProgram(blit)
+if(!gl.getProgramParameter(blit,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(blit))
+gl.useProgram(blit)
+gl.uniform1i(gl.getUniformLocation(blit,'paint'),1)
+gl.uniform1i(gl.getUniformLocation(blit,'depths'),2)
+gl.useProgram(prog)
+let cachedX,cachedZ,cachedHeight,cacheWidth=0,cacheHeight=0,cacheOK=true
+function prepareBackdrop(){
+ if(cacheWidth===canvas.width&&cacheHeight===canvas.height)return
+ cacheWidth=canvas.width;cacheHeight=canvas.height;cachedHeight=0
+ gl.bindFramebuffer(gl.FRAMEBUFFER,backdrop)
+ for(const [i,attachment,format] of [[1,gl.COLOR_ATTACHMENT0,gl.RGBA8],[2,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]]){
+  gl.activeTexture(gl.TEXTURE0+i)
+  gl.deleteTexture(gl.getParameter(gl.TEXTURE_BINDING_2D))
+  const tex=gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D,tex)
+  gl.texStorage2D(gl.TEXTURE_2D,1,format,cacheWidth,cacheHeight)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,attachment,gl.TEXTURE_2D,tex,0)
+ }
+ cacheOK=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
+ gl.activeTexture(gl.TEXTURE0)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+}
+function copyBackdrop(){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ gl.useProgram(blit)
+ gl.bindVertexArray(null)
+ gl.depthFunc(gl.ALWAYS)
+ gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.depthFunc(gl.LESS)
+ gl.useProgram(prog)
+}
+
+const $=id=>document.getElementById(id),labels=['City','Cockpit','Chase','Top down','Dashcam','Light','Roundabout','Pedestrian','Bike','Rail CCTV','Train']
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),wrap=x=>x-448*Math.floor((x+192)/448),near=z=>z,mapLimit=v=>clamp(v,-610,610)
+const keys=new Set(),cars=[],lights=[],scales=Array(labels.length+1).fill(1)
+let mode=0,now=0,px=0,pz=0,selected=0,light=0,paused=false,last=performance.now(),drag=null
+// Both lanes carry through traffic. Drivers choose exits before joining a queue.
+// All junctions use a local approach frame. Each incoming lane owns its
+// queue until a driver enters, then the destination lane reserves a space.
+const circles=[],lanes=[],nodes=[],network=new Map()
+const laneWidth=3.45,inner=laneWidth/2,stop=15.5,block=64-2*stop,gap=7.6,headway=1.05
+let circle=4
+const arrowDelay=2,protectedTime=6,sharedTime=12
+const firstShared=arrowDelay+protectedTime,yellow=firstShared+sharedTime
+const oppositeRed=yellow+1,secondArrow=oppositeRed+arrowDelay
+const lastYellow=secondArrow+protectedTime,half=lastYellow+2,cycle=half*2
+const boundaries=[arrowDelay,firstShared,yellow,oppositeRed,secondArrow,lastYellow,lastYellow+1,half]
+function laneSignal(time,heading){
+ const t=(time+(heading%2?half:0))%cycle
+ if(heading<2)return {dot:t<yellow?3:t<oppositeRed?1:0,arrow:t>=arrowDelay&&t<firstShared}
+ return {dot:t<firstShared?0:t<lastYellow?3:t<lastYellow+1?1:0,arrow:t>=secondArrow&&t<lastYellow}
+}
+// Tangent straights and quarter circles, measured along the rail centerline.
+// Crossing offsets are local to each straight, before rounding its corners.
+const radius=12,arc=PI*radius/2,railSites=[],railLegs=[]
+const route=[
+ [-160,96,[32,96,160,224,288]],
+ [160,96,[32,96,160,224]],
+ [160,-160,[32,96,160,224,288]],
+ [-160,-160,[32]],
+ [-160,-96,[32,96,139]],
+ [-544,-96,[]],
+ [-544,-32,[245,288,352]],
+ [-160,-32,[32,96]]
+]
+let circuit=0
+for(let i=0;i<route.length;i++){
+ const [x,z,sites]=route[i], [bx,bz]=route[(i+1)%route.length], [cx,cz]=route[(i+2)%route.length]
+ const length=Math.hypot(bx-x,bz-z),dx=(bx-x)/length,dz=(bz-z)/length
+ const turn=Math.sign(dx*(cz-bz)-dz*(cx-bx))
+ const leg={x,z,dx,dz,length,turn,start:circuit,angle:Math.atan2(dz,dx)}
+ railLegs.push(leg)
+ for(const d of sites)railSites.push([x+dx*d,z+dz*d,circuit+d-radius,leg.angle])
+ circuit+=length-2*radius+arc
+}
+const railSpeed=12.57,railPeriod=circuit/railSpeed,warningStart=railPeriod-30
+const trainLength=48,railWidth=10,passTime=(trainLength+2*railWidth)/railSpeed
+const firstRail=railSites[2][2]
+function railHeight(x){return coastGrade*smooth(clamp((-x-276)/23,0,1))}
+function trainPose(distance){
+ const d=((distance%circuit)+circuit)%circuit
+ let l=railLegs[0]
+ for(const leg of railLegs)if(d>=leg.start)l=leg
+ const u=d-l.start+radius
+ const a=Math.max(0,(u-l.length+radius)/radius)
+ const along=Math.min(u,l.length-radius)+radius*Math.sin(a),side=l.turn*radius*(1-Math.cos(a))
+ const x=l.x+l.dx*along-l.dz*side,z=l.z+l.dz*along+l.dx*side
+ const pitch=Math.atan2(railHeight(x+3*l.dx)-railHeight(x-3*l.dx),6)
+ return {x,z,y:railHeight(x),yaw:l.angle+l.turn*a,pitch}
+}
+function railPhase(site,t){
+ const elapsed=t-35-(site[2]-firstRail)/railSpeed
+ return elapsed-railPeriod*Math.floor(elapsed/railPeriod)
+}
+function railClosed(site,t){
+ const p=railPhase(site,t)
+ return p>=warningStart||p<passTime+7
+}
+function railLane(n,h){
+ const [dx,dz]=directions[h]
+ return railSites.find(([x,z])=>x-n.x+32*dx===0&&z-n.z+32*dz===0)
+}
+function gateRoom(v,leader,t){
+ const link=v.lane.link
+ if(link?.gate&&v.s<=link.stopAt&&railClosed(link.gate,t))return link.stopAt-v.s
+ if(!v.lane.rail||v.s> -24)return Infinity
+ // Reserve enough space beyond the rails for the entire vehicle.
+ const blocked=leader&&leader.s-gap*slots(leader)<(v.semi?-5:-10.5)
+ return blocked||railClosed(v.lane.rail,t)?-24-v.s:Infinity
+}
+
+const directions=[[0,-1],[1,0],[0,1],[-1,0]]
+const smooth=u=>u*u*(3-2*u)
+const keyAt=(x,z)=>x+','+z
+function atEdge(n,h){
+ const [dx,dz]=directions[h]
+ return n.x*dx+n.z*dz===(dx?256:192)
+}
+for(const q of [-3,-2,-1,0,1,2,3,-4,4])for(let j=-3;j<=3;j++){
+ const x=q*64,z=j*64,round=isCircle(x,z)
+ ;(round?circles:lights).push([x,z])
+ const node={x,z,round,incoming:[],crossing:[],cursor:0}
+ nodes.push(node);network.set(keyAt(x,z),node)
+ for(let h=0;h<4;h++)for(let track=0;track<2;track++){
+  const lane={node,h,edge:atEdge(node,(h+2)%4),rail:railLane(node,h),track,queue:[],reserved:0,index:lanes.length}
+  lanes.push(lane);node.incoming.push(lane)
+ }
+}
+// Follow the route behind the hitch, even after the cab has entered the next street.
+function trailerYaw(v){
+ if(v.fromRamp&&!v.path)return v.yaw
+ const path=v.belt?.ramp||v.path||v.lane.link
+ if(!path)return v.yaw
+ const s=v.belt?.ramp?v.belt.d:v.path?v.s:path.length+v.s
+ if(s<.01)return v.yaw
+ const cab=sample(path,s),rear=sample(path,s-7.65)
+ const dx=cab.x-1.46*Math.sin(v.yaw)-rear.x
+ const dz=cab.z+1.46*Math.cos(v.yaw)-rear.z
+ return s<7.65?sample(path,s*.5).yaw:Math.atan2(dx,-dz)
+}
+// Each outbound lane feeds the next street along the coastal road.
+// At the four corners the route follows the shoreline around the headland.
+function countryLink(n,h,track,bike=false){
+ const turn=track?1:-1,side=(h+turn+4)%4
+ const [dx,dz]=directions[h],[tx,tz]=directions[side]
+ const corner=atEdge(n,side)
+ const dest=corner?n:network.get(keyAt(n.x+64*tx,n.z+64*tz))
+ const heading=corner?(h+2+turn+4)%4:(h+2)%4
+ const r=bike?8.35:inner+track*laneWidth
+ const east=n.x===256&&h===1&&!track
+ const harborRoute=east&&(n.z===0||n.z===64)
+ const extension=east&&(n.z===192||n.z===-128)
+ const coast=harborRoute||extension?249:43-turn*(bike?5.45:1.85)
+ const path={points:[],length:0,node:dest,h:heading,harborRoute,extension}
+ const local=(u,v)=>[n.x+dx*u+tx*v,n.z+dz*u+tz*v]
+ const vertices=[local(stop,turn*r),local(coast,turn*r)]
+ if(corner)vertices.push(local(coast,coast),local(turn*r,coast),local(turn*r,stop))
+ else vertices.push(local(coast,64-turn*r),local(stop,64-turn*r))
+ function add([x,z]){
+  const prev=path.points.at(-1)
+  if(prev)path.length+=Math.hypot(x-prev.x,z-prev.z)
+  path.points.push({x,z,s:path.length})
+ }
+ add(vertices[0])
+ for(let i=1;i<vertices.length-1;i++){
+  const p=vertices[i]
+  const inset=q=>p.map((v,k)=>v+Math.sign(q[k]-v)*(bike?4:7))
+  const a=inset(vertices[i-1]),b=inset(vertices[i+1])
+  for(let j=0;j<=18;j++){
+   const t=j/18
+   add(p.map((v,k)=>a[k]*(1-t)**2+2*t*(1-t)*v+t*t*b[k]))
+  }
+ }
+ add(vertices.at(-1))
+ if(harborRoute){
+  const original=path.points
+  path.points=[]
+  path.length=0
+  add([original[0].x,original[0].z])
+  for(let i=1;i<original.length;i++){
+   const a=original[i-1],b=original[i]
+   if(Math.abs(b.x-a.x)>150){
+    const dir=Math.sign(b.x-a.x)
+    for(let x=dir>0?340:492;x>=340&&x<=492;x+=dir*2)add([x,a.z+lakeBend(x)])
+   }
+   add([b.x,b.z])
+  }
+ }
+ for(const [i,p] of path.points.entries()){
+  const a=path.points[Math.max(0,i-1)],b=path.points[Math.min(path.points.length-1,i+1)]
+  p.yaw=Math.atan2(b.x-a.x,a.z-b.z)
+ }
+ // The two western causeways cross both directions of the coast road.
+ if(h===3&&!corner){
+  const gate=railSites.find(site=>site[0]===-299&&site[1]===(n.z+dest.z)/2)
+  if(gate){
+   const a=path.points.findIndex((p,i)=>i&&((p.z-gate[1])*(path.points[i-1].z-gate[1])<=0))
+   const prev=path.points[a-1]
+   path.gate=gate
+   path.stopAt=prev.s+Math.abs(gate[1]-prev.z)-path.length-(bike?stop+6:9)
+  }
+ }
+ return path
+}
+for(const n of nodes)for(let h=0;h<4;h++)if(atEdge(n,h)){
+ for(const track of [0,1]){
+  const link=countryLink(n,h,track),lane=link.node.incoming[2*link.h+track]
+  lane.link=link
+  n.incoming[2*h+track].coastExit=lane
+ }
+ n.incoming[2*h].bikeExit=countryLink(n,h,1,true)
+}
+
+function resolveExit(lane,dir){
+ const h=(lane.h+dir+4)%4,[dx,dz]=directions[h],{x,z}=lane.node
+ if(atEdge(lane.node,h))return lane.node.incoming[h*2+lane.track].coastExit
+ return network.get(keyAt(x+64*dx,z+64*dz)).incoming[2*h+lane.track]
+}
+// Sample by distance, so a driver retains speed across bends and exit seams.
+function makePath(round,h,track,dir,shift=false,endTrack=track){
+ const lateral=inner+laneWidth*track,[fx,fz]=directions[h],points=[]
+ let length=0
+ function add(x,z){
+  const a=-fz*x-fx*z,b=fx*x-fz*z,prev=points.at(-1)
+  if(prev){const step=Math.hypot(a-prev.x,b-prev.z);if(step<.0001)return;length+=step}
+  points.push({x:a,z:b,s:length})
+ }
+ if(round&&dir<=0){
+  const radius=5.8+laneWidth*track
+  for(let j=0;j<=40;j++)add(lateral+(radius-lateral)*smooth(j/40),stop*(1-j/40))
+  if(dir<0)for(let j=1;j<=36;j++)add(radius*Math.cos(j*PI/72),-radius*Math.sin(j*PI/72))
+  for(let j=1;j<=40;j++){
+   const d=stop*j/40,r=radius-(radius-lateral)*smooth(j/40)
+   if(dir<0)add(-d,-r);else add(r,-d)
+  }
+ }else if(dir){
+  const exitOffset=inner+laneWidth*endTrack
+  const r=dir<0?12.5:5.35,corner=r+dir*exitOffset
+  add(lateral,stop)
+  for(let j=0;j<=44;j++){
+   const a=j*PI/88
+   add(lateral+dir*r*(1-Math.cos(a)),corner-r*Math.sin(a))
+  }
+  add(dir*stop,dir*exitOffset)
+ }else if(shift){
+  for(let i=0;i<=48;i++)add(lateral+(track?-1:1)*laneWidth*smooth(i/48),stop*(1-i/24))
+ }else{add(lateral,stop);add(lateral,-stop)}
+ for(let i=0;i<points.length;i++){
+  const a=points[Math.max(i-1,0)],b=points[Math.min(i+1,points.length-1)]
+  points[i].yaw=Math.atan2(b.x-a.x,a.z-b.z)
+ }
+ return {points,length,h,track,dir,round}
+}
+const paths=[]
+for(const round of [false,true])for(let h=0;h<4;h++)for(let track=0;track<2;track++){
+ for(const dir of [0,track?1:-1]){
+  const path=makePath(round,h,track,dir)
+  path.id=paths.length;paths.push(path)
+ }
+}
+// Include the entire lateral move in vehicle, crosswalk and bike checks.
+const shiftPaths=[]
+for(let h=0;h<4;h++)for(let track=0;track<2;track++){
+ const path=makePath(false,h,track,0,true)
+ path.id=paths.length;paths.push(path);shiftPaths.push(path)
+}
+// A left into a highway entrance finishes in the outside lane. Register
+// these curves before building vehicle, cyclist and pedestrian clearances.
+const rampLeftPaths=[]
+for(const h of [1,3]){
+ const path=makePath(false,h,0,-1,false,1)
+ path.id=paths.length;paths.push(path);rampLeftPaths[h]=path
+}
+function plannedPath(v){return v.rampTurn?.path||(v.shiftLane?shiftPaths[v.lane.h*2+v.lane.track]:pathFor(v.lane,v.dir))}
+function plannedOut(v){
+ if(v.rampTurn)return v.rampTurn.out
+ const out=exitLane(v.lane,v.dir)
+ return v.shiftLane?out.node.incoming[2*v.lane.h+1-v.lane.track]:out
+}
+function pathFor(l,dir){return paths[Number(l.node.round)*16+l.h*4+l.track*2+Number(!!dir)]}
+function sample(path,s,result={}){
+ const points=path.points
+ let lo=0,hi=points.length-1
+ while(hi-lo>1){const m=(hi+lo)>>1;if(points[m].s<s)lo=m;else hi=m}
+ const a=points[lo],b=points[hi],f=clamp((s-a.s)/(b.s-a.s),0,1)
+ let angle=b.yaw-a.yaw
+ if(angle>PI)angle-=2*PI
+ if(angle<-PI)angle+=2*PI
+ if(path.dest||path.source)result.roadY=a.y+(b.y-a.y)*f
+ result.x=a.x+(b.x-a.x)*f;result.z=a.z+(b.z-a.z)*f;result.yaw=a.yaw+angle*f
+ return result
+}
+// Last point where an occupied route can conflict with a new entry.
+// Parallel through lanes are independent, even during an arrow change.
+for(const path of paths){
+ path.samples=[]
+ for(let s=0;s<=path.length;s+=.55){
+  const p=sample(path,s)
+  p.c=Math.cos(p.yaw);p.s=Math.sin(p.yaw)
+  path.samples.push(p)
+ }
+}
+function intersects(a,b,margin=0){
+ const x=a.x-b.x,z=a.z-b.z
+ if(x*x+z*z>(margin?52:34))return false
+ const c=Math.abs(a.c*b.c+a.s*b.s),s=Math.abs(a.c*b.s-a.s*b.c)
+ const width=1.28*(1+c)+2.52*s+margin,depth=2.52*(1+c)+1.28*s+margin
+ return Math.abs(x*a.c+z*a.s)<width&&Math.abs(z*a.c-x*a.s)<depth&&
+        Math.abs(x*b.c+z*b.s)<width&&Math.abs(z*b.c-x*b.s)<depth
+}
+for(const a of paths){
+ a.clearAt=paths.map(b=>{
+  if(a.round!==b.round)return 0
+  if(a===b)return gap
+  if(a.h===b.h&&a.track===b.track)return gap
+  for(let i=a.samples.length-1;i>=0;i--)if(b.samples.some(p=>intersects(a.samples[i],p)))return i*.55+1
+  return 0
+ })
+}
+// A curved trailer cuts inside the tractor's path. Reserve extra width and
+// keep each conflict occupied until the rear, not just the cab, has passed.
+for(const a of paths)if(a.round){
+ a.truckClear=paths.map(b=>{
+  if(!b.round)return 0
+  if(!a.dir&&!b.dir&&Math.abs(a.h-b.h)===2)return a.clearAt[b.id]
+  for(let i=a.samples.length-1;i>=0;i--)
+   if(b.samples.some(p=>intersects(a.samples[i],p,.8)))return i*.55+1
+  return 0
+ })
+}
+function circleBlocks(car,path,semi,progress=car.s,route=car.path){
+ const end=(car.semi||semi?route.truckClear:route.clearAt)[path.id]
+ return end>0&&progress<end+(car.semi?6.5:0)
+}
+function plan(v,l,fromRamp=false){
+ v.rampTurn=null;v.shiftLane=false;v.fromRamp=fromRamp
+ v.lane=l;v.heading=l.h;v.side=!!(l.h%2);v.path=null
+ const turn=!fromRamp&&(v.id*13+v.trips*7+l.index*5)%11<3
+ v.dir=turn?(l.track?1:-1):0
+ v.turn=turn;v.left=v.dir===-1
+ if(v.goal)navigate(v)
+}
+for(const l of lanes)l.exits=[resolveExit(l,-1),resolveExit(l,0),resolveExit(l,1)]
+function exitLane(lane,dir){return lane.exits[dir+1]}
+function pose(v,t){
+ const {lane:l,path,s}=v,{x,z}=l.node
+ if(path){
+  sample(path,s,v)
+  v.x+=x;v.z+=z
+ }else{
+  const [fx,fz]=directions[l.h],r=inner+l.track*laneWidth
+  if(l.edge&&!v.fromRamp)sample(l.link,l.link.length+s,v)
+  else {v.x=x+fx*(s-stop)-fz*r;v.z=z+fz*(s-stop)+fx*r;v.yaw=l.h*PI/2}
+ }
+ v.exitSignal=!!(path&&path.round&&s>path.length*.55)
+ v.blink=(v.exitSignal||v.turn&&s>-25)&&(t%.8)<.4
+}
+for(const l of lanes){
+ const {x,z}=l.node
+ const count=l.edge?1:1+Number((l.index*17+Math.floor(l.index/8))%5<3)
+ for(let rank=0;rank<count;rank++){
+  const v={id:cars.length,rank,s:-gap*rank,run:0,speed:0,trips:0,
+   c:paints[(cars.length*3+l.index)%paints.length],semi:cars.length%19===0}
+  if(rank&&l.queue[0].semi)v.s-=gap
+  if(rank&&l.rail&&(v.semi||l.queue[0].semi))v.s=-24
+  plan(v,l)
+  // A queued left-turner at the initial spectator intersection.
+  if(x===0&&z===64&&l.h===0&&!l.track&&!rank){v.dir=-1;v.left=v.turn=true}
+  cars.push(v);l.queue.push(v);pose(v,0)
+ }
+}
+// Spread the first residents around both loops before the clock starts.
+for(const l of lanes)if(l.link?.harborRoute||l.link?.extension){
+ // Start one car on each drive with a reserved landing space.
+ for(const v of l.queue){v.s=-100-40*((l.node.z/64+3)%6);v.speed=7;pose(v,0)}
+
+}
+// A walker goes around the four sides of a junction, turning at each curb.
+// The road on the walker's right is reserved until the far curb is reached.
+const walkers=[]
+for(const n of nodes){
+ const id=walkers.length,h=(id*3)%4
+ const w={node:n,id,h,yaw:h*PI/2,leg:h,side:n.round?10.5:11.36,
+  ready:n.round?(id%4)*1.2:0,stage:'waiting',progress:0,steps:0,walked:0}
+ n.walker=w
+ walkers.push(w)
+}
+// Distances along a crossing increase from the near end to the far end.
+// Project the swept vehicle body onto that line, including the rider's length.
+const cycleOffset=8.35
+function clearance(path,h,offset,bike,semi,byDistance=false){
+ const [dx,dz]=directions[h]
+ let last=-Infinity
+ for(let i=0;i<path.samples.length;i++){
+  const p=path.samples[i]
+  const side=-dz*p.x+dx*p.z,along=dx*p.x+dz*p.z
+  const across=Math.abs(dx*p.c+dz*p.s),forward=Math.abs(dx*p.s-dz*p.c)
+  const extra=semi&& (path.round||path.dir)?.85:0
+  if(Math.abs(side-offset)>1.29*forward+2.52*across+.56+extra)continue
+  if(byDistance){last=i*.55+.6+(semi?6.5:0);continue}
+  last=Math.max(last,along+1.29*across+2.52*forward+(bike?1.35:.79)+extra)
+ }
+ return last
+}
+for(const path of paths){
+ const limits=(bike,semi,byDistance=false)=>directions.map((_,h)=>clearance(path,h,bike?cycleOffset:path.round?10.5:11.36,bike,semi,byDistance))
+ if(path.round)path.rearClear=[limits(false,false,true),limits(true,false,true),limits(false,true,true),limits(true,true,true)]
+ path.walkEnd=limits(false,false);path.bikeEnd=limits(true,false)
+ path.truckWalk=limits(false,true);path.truckBike=limits(true,true)
+}
+function activeWalk(w){return w.stage==='clearing'||w.stage==='crossing'}
+function walkAlong(w){return w.side*(2*w.progress-1)}
+function pedestrianPriority(n,path,semi=false){
+ const w=n.walker
+ if(activeWalk(w)&&walkAlong(w)<(semi?path.truckWalk:path.walkEnd)[w.h])return true
+ for(const b of n.riders)if(b.s<(semi?path.truckBike:path.bikeEnd)[b.h])return true
+ return false
+}
+// Perpendicular travelers meet at the projection of the other lane's offset.
+function meeting(h,other,offset){return (h+1)%4===other?-offset:offset}
+function bikeMeetsWalk(b,w){
+ return b.h%2!==w.h%2&&b.s<meeting(b.h,w.h,w.side)+1.65&&walkAlong(w)<meeting(w.h,b.h,cycleOffset)+.98
+}
+// A circulating vehicle no longer blocks a crossing once its rear is past it.
+function crossingBusy(n,h,bike){
+ const blocks=(path,s,semi)=>{
+  const limit=bike?(semi?path.truckBike:path.bikeEnd):(semi?path.truckWalk:path.walkEnd)
+  if(limit[h]===-Infinity)return false
+  if(!n.round)return true
+  return s<=path.rearClear[(semi?2:0)+(bike?1:0)][h]
+ }
+ if(!n.round&&n.tail)return true
+ if(n.trailers)for(const {truck,route} of n.trailers)
+  if(blocks(route,route.length+truck.s+(truck.lane.link?.length??block),true))return true
+ return n.crossing.some(v=>blocks(v.path,v.s,v.semi))
+}
+const bikes=[]
+for(const n of nodes)n.riders=[]
+for(let h=0;h<4;h++)for(let i=h%2?-3:-4;i<=(h%2?3:4);i++){
+ for(const j of [0,3]){
+  const node=network.get(keyAt(64*(h%2?j:i),64*(h%2?i:j)))
+  const b={node,h,id:bikes.length,s:-18-(bikes.length*7%27),speed:0,run:0,trips:0}
+  bikes.push(b)
+ }
+}
+function bikeCanGo(b){
+ const n=b.node,w=n.walker
+ if(!n.round&&signals[b.h].dot!==3)return false
+ if(activeWalk(w)&&bikeMeetsWalk(b,w))return false
+ if(crossingBusy(n,b.h,true))return false
+ return !n.riders.some(r=>r.h%2!==b.h%2&&r.s<meeting(r.h,b.h,cycleOffset)+1.8)
+}
+function bikeStep(dt,t){
+ for(const b of bikes){
+  const [dx,dz]=directions[b.h]
+  let spacing=Infinity
+  for(const other of bikes){
+   if(other===b||b.h!==other.h)continue
+   const x=other.node.x-b.node.x,z=other.node.z-b.node.z
+   if(x*dz!==z*dx)continue
+   const distance=x*dx+z*dz+other.s-b.s
+   if(distance>0)spacing=Math.min(spacing,distance)
+  }
+  const free=b.s> -stop||b.s< -stop-6||bikeCanGo(b)
+  const site=b.node.incoming[b.h*2].rail
+  const gate=b.link?.gate&&b.s<=b.link.stopAt&&railClosed(b.link.gate,t)?b.link.stopAt-b.s:site&&b.s<=-38&&railClosed(site,t)?-38-b.s:Infinity
+  const room=Math.max(0,Math.min(gate,spacing-3,free?Infinity:-stop-b.s))
+  b.speed=Math.min(5.8,b.speed+dt*3.4,Math.sqrt(9*room))
+  const step=Math.min(room,b.speed*dt)
+  if(b.s<=-stop&&b.s+step> -stop){b.link=null;b.node.riders.push(b)}
+  b.s+=step;b.run+=step
+  if(b.s>=stop){
+   const n=b.node
+   n.riders.splice(n.riders.indexOf(b),1)
+   if(atEdge(n,b.h)){
+    b.link=n.incoming[2*b.h].bikeExit
+    b.h=b.link.h;b.node=b.link.node
+    b.s-=2*stop+b.link.length
+   }else{
+    b.node=network.get(keyAt(n.x+64*dx,n.z+64*dz))
+    b.s-=64
+   }
+   b.trips++
+  }
+ }
+}
+
+function walkStep(n,t,dt){
+ const w=n.walker
+ if(w.stage==='turning'){
+  const u=clamp((t-w.arrived)/.85,0,1)
+  w.yaw=(w.leg-smooth(u))*PI/2
+  if(u>=1){
+   w.leg--;w.h=(w.h+3)%4;w.progress=0
+   w.ready=t+(n.round?4+w.id%3:0)
+   w.stage='waiting'
+  }
+  return
+ }
+ if(w.stage==='waiting'){
+  const phase=(t+(w.h%2?half:0))%cycle
+  if(t<w.ready||(!n.round&&(phase<firstShared||phase>=firstShared+1)))return
+  w.stage='clearing';w.road=(w.h+1)%4
+ }
+ if(w.stage==='clearing'){
+  // Cars already in the junction finish crossing before WALK comes on.
+  if(n.riders.some(b=>bikeMeetsWalk(b,w))||crossingBusy(n,w.h,false))return
+  w.stage='crossing'
+ }
+ if(w.stage==='crossing'){
+  w.progress=Math.min(1,w.progress+dt/10.8)
+  w.steps+=dt*7.56
+  if(w.progress===1){
+   w.stage='turning';w.arrived=t;w.walked++
+  }
+ }
+}
+function walkerPose(w){
+ const [dx,dz]=directions[w.h],along=w.side*(2*w.progress-1)
+ w.x=w.node.x+dx*along-dz*w.side
+ w.z=w.node.z+dz*along+dx*w.side
+ w.floor=.05+.17*smooth(clamp((Math.abs(along)-8.8)/1,0,1))
+}
+
+const signals=[]
+function slots(v){return v.semi?2:1}
+function load(out){
+ let total=out.reserved
+ for(const car of out.queue)total+=slots(car)
+ return total
+}
+// The short stretch between the last turn and stop line holds two cars or one semi.
+function capacity(lane){return lane.rampOccupied?0:lane.link?2:5}
+function railQueueFull(out){
+ return out.rail&&(out.reserved||out.queue.at(-1)?.s< -17)
+}
+function routeCost(out,v){
+ const total=load(out)
+ return railQueueFull(out)||total+slots(v)>capacity(out)?6:total
+}
+function chooseExit(v){
+ if(v.fromRamp||v.goal)return
+ const l=v.lane
+ const alternate=v.dir?0:l.track?1:-1
+ const current=routeCost(plannedOut(v),v),other=routeCost(exitLane(l,alternate),v)
+ // A shared lane offers a second legal route when the intended block fills.
+ if(current>=3&&other<current){
+  v.dir=alternate;v.turn=!!alternate;v.left=alternate<0
+ }
+}
+// Highway-bound vehicles leave the coastal link 19 m into it. A queue
+// beyond that fork only matters if its tail reaches the ramp approach.
+function entrySpace(v,out){
+ if(out.entrance&&wantsRamp(v)){
+  if(out.rampOccupied||out.reserved)return false
+  const tail=out.queue.at(-1)
+  return !tail||out.link.length+tail.s>=19+gap*slots(tail)
+ }
+ return load(out)+slots(v)<=capacity(out)
+}
+function canEnter(v,ignoreLeader=false){
+ const l=v.lane,n=l.node,signal=signals[l.h]
+ const path=plannedPath(v)
+ if(!n.round&&n.priority&&n.priority!==v)return false
+ if(!n.round&&signal.dot!==3)return false
+ if(pedestrianPriority(n,path,v.semi))return false
+ const out=plannedOut(v)
+ if(railQueueFull(out))return false
+ if(!entrySpace(v,out))return false
+ if(n.tail&&!n.round)return false
+ if(n.round&&n.trailers)for(const {truck,route} of n.trailers){
+  const progress=route.length+truck.s+(truck.lane.link?.length??block)
+  if(circleBlocks(truck,path,v.semi,progress,route))return false
+ }
+ for(const other of n.crossing){
+  if(ignoreLeader&&other.lane===l)continue
+  if(n.round){
+   if(circleBlocks(other,path,v.semi)||other.out===out&&other.lane!==l)return false
+   continue
+  }
+  if(v.semi||other.semi)return false
+  if(other.s<other.path.clearAt[path.id])return false
+  if(other.out===out&&other.lane!==l)return false
+ }
+ // Yield to approaching traffic on a plain green, but never wait for
+ // a vehicle stopped at a red signal or a car also turning left.
+ if(v.dir<0&&!n.round&&!signal.arrow&&signals[(l.h+2)%4].dot===3){
+  for(let k=0;k<2;k++){
+   const oncoming=n.incoming[((l.h+2)%4)*2+k].queue[0]
+   if(oncoming&&!oncoming.left&&oncoming.s>=-Math.max(2,oncoming.speed*1.8)){
+    const dest=plannedOut(oncoming)
+    if(entrySpace(oncoming,dest))return false
+   }
+  }
+ }
+ return true
+}
+function enter(v){
+ const l=v.lane
+ v.yieldSince=null;l.queue.shift();v.path=plannedPath(v);v.out=plannedOut(v)
+ v.out.reserved+=slots(v);l.node.crossing.push(v)
+}
+// Keep a standstill buffer plus a speed-dependent following distance.
+function followingSpeed(room){
+ return Math.min(10,Math.max(0,room)/headway)
+}
+let tick=0
+function simulate(dt,t){
+ tick++
+ for(let h=0;h<4;h++)signals[h]=laneSignal(t,h)
+ bikeStep(dt,t)
+ for(const n of nodes){
+  for(let i=n.crossing.length-1;i>=0;i--){
+   const v=n.crossing[i]
+   // Measure through the exit so a queue beyond the junction slows traffic early.
+   const tail=v.out.queue.at(-1)
+   let room=tail?v.path.length-v.s+(v.out.link?.length??block)+tail.s-gap*slots(tail):Infinity
+   for(const ahead of n.crossing){
+    if(ahead.out===v.out&&ahead.s>v.s)
+     room=Math.min(room,ahead.s-v.s-gap*slots(ahead))
+   }
+   v.speed=Math.min(followingSpeed(room),v.speed+dt*6)
+   const step=v.speed*dt
+   v.run+=step;v.s+=step
+   if(v.s>=v.path.length){
+    n.crossing.splice(i,1);v.out.reserved-=slots(v);v.trips++
+    if(v.semi){
+     n.tail=v
+     if(n.round)(n.trailers??=[]).push({truck:v,route:v.path})
+    }
+    // Carry the overshoot into the next segment and spend this step only once.
+    v.s-=v.path.length+(v.out.link?.length??block)
+    v.lastExitTick=tick
+    v.out.queue.push(v);plan(v,v.out)
+   }
+  }
+ }
+ for(const n of nodes){
+  if(n.tail&&n.tail.s>=-(n.tail.lane.link?.length??block)+gap)n.tail=null
+  if(n.trailers?.length){
+   for(let i=n.trailers.length-1;i>=0;i--){
+    const {truck}=n.trailers[i]
+    if(truck.s+(truck.lane.link?.length??block)>=gap)n.trailers.splice(i,1)
+   }
+   n.tail=n.trailers.at(-1)?.truck
+  }
+  walkStep(n,t,dt)
+  // Give a waiting tractor-trailer a gap between streams of cars.
+  n.priority=null
+  if(n.round){
+   // A waiting vehicle gets first chance at a gap, never a reservation.
+   // If it cannot enter, all other approaches still run their own checks.
+   let oldest=Infinity,first=n.cursor
+   for(let k=0;k<8;k++){
+    const index=(n.cursor+k)%8,car=n.incoming[index].queue[0]
+    if(!car||car.s<-.01)continue
+    car.yieldSince??=t
+    if(car.yieldSince<oldest){oldest=car.yieldSince;first=index}
+   }
+   n.cursor=first
+  }else if(n.crossing.length)for(const approach of n.incoming){
+   const truck=approach.queue[0]
+   if(!truck?.semi||truck.s<-.01||truck.left)continue
+   if(signals[approach.h].dot!==3)continue
+   const dest=plannedOut(truck)
+   if(railQueueFull(dest)||load(dest)+2>capacity(dest)||pedestrianPriority(n,plannedPath(truck),true))continue
+   n.priority=truck
+   break
+  }
+  const start=n.cursor
+  for(let j=0;j<8;j++){
+   const l=n.incoming[(start+j)%8],q=l.queue
+   for(let k=0;k<q.length;k++){
+    const v=q[k]
+    if(v.lastExitTick===tick)continue
+    if(k===0&&v.s>-13)chooseExit(v)
+    let leader=k?q[k-1]:null
+    if(!k)for(const other of n.crossing)if(other.lane===l&&other.s<gap*2+10*headway&&(!leader||other.s<leader.s))leader=other
+    const free=k===0&&v.s>-13&&canEnter(v)
+    // Follow the moving bumper, not a stationary stop line. As the leader
+    // crosses the line its distance remains continuous into the junction.
+    let room=leader?leader.s-v.s-gap*slots(leader):Infinity
+    let gate=gateRoom(v,leader,t)
+    if(l.entrance&&wantsRamp(v)&&!v.fromRamp){
+     const left=19-l.link.length-v.s
+     if(left>=-.25)gate=Math.min(gate,Math.max(0,left))
+    }
+    let target=Math.min(followingSpeed(room),Math.sqrt(15*gate))
+    if(l.link?.harborRoute&&v.x>338){
+     target=Math.min(target,7)
+     for(const x of humps){
+      const ahead=(x-v.x)*Math.sin(v.yaw)
+      if(ahead>=-3.3&&ahead<16)target=Math.min(target,Math.sqrt(9+3.6*Math.max(0,ahead-3.3)))
+      else if(ahead< -3.3&&ahead> -16)target=Math.min(target,Math.sqrt(9+3.6*(-ahead-3.3)))
+     }
+    }
+    room=Math.min(room,gate)
+    if(!k&&!free){
+     const following=leader&&leader.speed>0&&(n.round||signals[l.h].dot===3)&&canEnter(v,true)
+     const approach=Math.max(0,-v.s)
+     if(!following||approach<.2)target=Math.min(target,Math.sqrt(15*approach))
+     room=Math.min(room,approach)
+    }
+    v.speed=Math.min(target,v.speed+dt*6)
+    const step=Math.max(0,Math.min(v.speed*dt,room))
+    if(step<v.speed*dt)v.speed=step/dt
+    // Record axle impacts in simulation time so pausing also freezes debris.
+    if(l.hole&&v.speed>1){
+     const h=l.hole,d=v.s-h.s
+     if((d< -1.4&&d+step>=-1.4)||(d<1.4&&d+step>=1.4)){
+      h.hits.push({time:t,force:Math.min(1,v.speed/8)})
+      if(h.hits.length>4)h.hits.shift()
+     }
+    }
+    v.run+=step;v.s+=step
+    if(v.goal)routeProgress(v)
+    if(k===0&&free&&v.s>=-1e-6){
+     enter(v);n.cursor=(start+j+1)%8
+     // The next car shifted into this slot and still needs its turn.
+     k--
+    }
+   }
+  }
+ }
+}
+// Beltway centerline, clockwise from the northwest tangent. Offset lanes have
+// their own arc lengths so the speedometer agrees with distance on curves.
+const highwayLimit=65*.44704,freewaySpeed=highwayLimit-5.5*.44704,bridgeLevel=10.4,outerLane=10.8
+const beltLegs=[[-422,-312,1,0,848],[566,-172,0,1,344],[426,312,-1,0,848],[-562,172,0,-1,344]]
+const beltRadius=140
+function beltLength(r){return 2384+2*PI*(beltRadius-r)}
+function beltPoint(distance,r=0,p={}){
+ if(p.belt){p.belt.mapLane=r;p.belt.mapS=distance}
+ const length=beltLength(r),radius=beltRadius-r
+ let d=distance-length*Math.floor(distance/length)
+ for(let i=0;i<beltLegs.length;i++){
+  const leg=beltLegs[i],x=leg[0],z=leg[1],dx=leg[2],dz=leg[3],n=leg[4]
+  if(d>n+radius*PI/2){d-=n+radius*PI/2;continue}
+  const a=Math.max(0,d-n)/radius,c=Math.cos(a),s=Math.sin(a)
+  const u=Math.min(n,d)+radius*s,w=r+radius*(1-c)
+  p.x=x+dx*u-dz*w;p.z=z+dz*u+dx*w
+  p.yaw=Math.atan2(dx,dz*-1)+a
+  p.curve=a>0?1/radius:0
+  break
+ }
+ return p
+}
+const junctionRamps=[]
+function rampHeight(f){
+ // Stay level through the coastal junction and at the merge.
+ return coastGrade+(bridgeLevel-coastGrade)*smooth(clamp((f-.12)/.64,0,1))
+}
+function rampPath(sign,center,on){
+ const dir=on?1:-1,endX=center+dir*5.175
+ const s=(sign===1?0:beltLength(outerLane)/2)+(sign===1?422:426)+endX+dir*109
+ const path={length:0,points:[],sign,on,s,center}
+ // From the end of the city's straight approach to the acceleration lane.
+ for(let i=0;i<=64;i++){
+  const t=(on?i:64-i)/64,q=1-t
+  const u=endX+dir*(3*q*t*t*37+109*t*t*t)
+  const v=226.15+3*q*q*t*39+75.05*(3-2*t)*t*t
+  const x=u*sign,z=-v*sign,last=path.points.at(-1)
+  if(last)path.length+=Math.hypot(x-last.x,z-last.z)
+  path.points.push({x,z,s:path.length})
+ }
+ for(const [i,p] of path.points.entries()){
+  const a=path.points[Math.max(0,i-1)],b=path.points[Math.min(64,i+1)]
+  p.yaw=Math.atan2(b.x-a.x,a.z-b.z)
+  p.y=rampHeight(on?p.s/path.length:1-p.s/path.length)
+ }
+ return path
+}
+for(const sign of [1,-1])for(const center of [-128,128]){
+ const n=network.get(keyAt(center*sign,-192*sign)),h=sign===1?0:2
+ const neighbor=network.get(keyAt((center+64)*sign,-192*sign))
+ const entry=n.incoming[h*2+1].coastExit
+ const dest=n.incoming[((h+2)%4)*2+1]
+ const on=rampPath(sign,center,true),off=rampPath(sign,center,false)
+ on.source=entry;off.dest=dest
+ on.cross=neighbor.incoming[h*2].coastExit
+ off.cross=n.incoming[h*2].coastExit
+ junctionRamps.push({on,off})
+}
+const highwayTiles=[]
+function beltBatch(x,z){
+ highwayTiles.push({x,z,draw:parts.map((data,i)=>batch(data,i,mapShapes[i]))})
+ parts=[[],[]]
+}
+function beltStrip(a,b,color,y,w,h,extra=.1){
+ const dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y
+ const len=Math.hypot(dx,dz)
+ base((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,Math.atan2(dz,dx))
+ box(color,0,y,0,Math.hypot(len,dy)+extra,h,w,0,0,Math.atan2(dy,len))
+}
+function beltSign(x,z,angle,exit){
+ base(x,bridgeLevel,z,angle)
+ box(navy,0,2.4,0,.21,4.8,.21)
+ if(exit){
+  box(0x096852,0,5.05,0,.26,2.7,5.5)
+  box(lemon,0,3.88,0,.29,.4,5.5)
+  for(const s of [-1,1]){
+   box(white,-.16,5.12,s*1.23,.08,1.35,.19,0,.55)
+   box(white,-.16,5.68,s*1.23+.32,.08,.16,.64)
+   box(white,-.16,5.42,s*1.23+.57,.08,.64,.16)
+  }
+ }else{
+  box(navy,0,4,0,.24,2.85,2.54)
+  box(white,-.14,4,0,.08,2.62,2.31)
+  for(let i=0;i<2;i++)for(let j=0;j<7;j++)if(digitMasks[i?5:6]&(1<<j)){
+   const [u,v]=strokes[j]
+   box(ink,-.2,4+v*6,(i-.5)*1.03+u*4.3,.055,u?.84:.15,u?.15:.84)
+  }
+ }
+}
+// Opposite traffic leaves to the outside, descends clear of the bridge,
+// then passes under both decks before reaching the coastal junction.
+function returnRamp(sign){
+ const end=-5.175,begin=end+190,h=sign===1?0:2
+ const dest=network.get(keyAt(0,-192*sign)).incoming[((h+2)%4)*2+1]
+ const path={sign,center:0,reverse:true,dest,points:[],length:0,
+  cross:network.get(keyAt(0,-192*sign)).incoming[h*2].coastExit,
+  s:(sign===1?422:426+beltLength(-outerLane)/2)+begin}
+ function point(u,z,y){
+  const x=u*sign,last=path.points.at(-1)
+  z*=-sign
+  if(last)path.length+=Math.hypot(x-last.x,z-last.z)
+  path.points.push({x,z,y,s:path.length})
+ }
+ for(let i=0;i<=64;i++){
+  const t=i/64
+  point(begin-130*t,322.8+31.2*smooth(t),bridgeLevel-(bridgeLevel-coastGrade)*smooth(clamp((t-.31)/.69,0,1)))
+ }
+ for(let i=1;i<=36;i++){
+  const a=i*PI/72
+  point(end+60*(1-Math.sin(a)),294+60*Math.cos(a),coastGrade)
+ }
+ for(let i=1;i<=24;i++)point(end,294-67.85*i/24,coastGrade)
+ path.points.forEach((p,i)=>{
+  const a=path.points[i-1]||p,b=path.points[i+1]||p
+  p.yaw=Math.atan2(b.x-a.x,a.z-b.z)
+ })
+ return path
+}
+const returnRamps=[returnRamp(1),returnRamp(-1)]
+const allRamps=[...junctionRamps.flatMap(pair=>[pair.on,pair.off]),...returnRamps]
+// Build a single continuous ribbon. Clip triangles against the edges of
+// both existing roads instead of laying a second slab over either surface.
+function rampMesh(r){
+ const faces=[]
+ const offset=(p,k)=>({x:p.x+k*Math.cos(p.yaw),y:p.y,z:p.z+k*Math.sin(p.yaw)})
+ function clip(poly,dist){
+  const out=[]
+  for(let i=0;i<poly.length;i++){
+   const a=poly[i],b=poly[(i+1)%poly.length],da=dist(a),db=dist(b)
+   if(da>=0)out.push(a)
+   if((da>=0)!==(db>=0)){
+    const f=da/(da-db)
+    out.push({x:a.x+f*(b.x-a.x),y:a.y+f*(b.y-a.y),z:a.z+f*(b.z-a.z)})
+   }
+  }
+  return out
+ }
+ function emit(poly){
+  for(let k=2;k<poly.length;k++)for(const p of [poly[0],poly[k-1],poly[k]])faces.push(p.x,p.y,p.z,0,1,0)
+ }
+ for(let i=1;i<r.points.length;i++){
+  const a=r.points[i-1],b=r.points[i]
+  const outside=p=>Math.abs(p.z)-239.125
+  const main=p=>r.reverse?Math.abs(p.z)-326:298-Math.abs(p.z)
+  const join=!r.reverse||i<=64
+  let top=clip([offset(a,-2.85),offset(b,-2.85),offset(b,2.85),offset(a,2.85)],outside)
+  if(join)top=clip(top,main)
+  emit(top)
+  for(const sign of [-1,1]){
+   let line=[offset(a,sign*2.73),offset(b,sign*2.73)]
+   for(const dist of join?[outside,main]:[outside]){
+    const da=dist(line[0]),db=dist(line[1])
+    if(da<0&&db<0){line=null;break}
+    if(da<0||db<0){
+     const [p,q]=line,t=da/(da-db)
+     line[da<0?0:1]={x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y),z:p.z+t*(q.z-p.z)}
+    }
+   }
+   if(!line)continue
+   const [l,m]=line
+   beltStrip(l,m,coastPaving,-.37,.21,.74,.04)
+   beltStrip(l,m,white,.03,.21,.04,.04)
+   if(outside(l)>1.5)beltStrip(l,m,0xb2c7d0,.4,.24,.69,.04)
+  }
+  if(i%12===0&&a.y>2&&(!join||main(a)>3)){
+   base(a.x,0,a.z)
+   box(0x849ba9,0,a.y/2-1,0,2,a.y+1.8,3)
+  }
+ }
+ if(!r.on)beltSign(r.reverse?215*r.sign:(r.center-146)*r.sign,(r.reverse?-326.8:-297.8)*r.sign,(r.sign===1?0:PI)+(r.reverse?PI:0),true)
+ beltBatch((r.reverse?90:r.center)*r.sign,-287*r.sign)
+ highwayTiles.at(-1).draw.push(batch([0,0,0,1,1,1,66/255,79/255,101/255,0,0,0],0,new Float32Array(faces)))
+}
+// Trim each mainline barrier to the actual intersections of the two
+// ramp shoulders with the deck, including partial highway segments.
+function openingAt(r){
+ const ends=[]
+ for(const sign of [-1,1]){
+  let prev
+  for(const p of r.points){
+   const x=p.x+sign*2.73*Math.cos(p.yaw)
+   const z=p.z+sign*2.73*Math.sin(p.yaw)
+   const d=Math.abs(z)-(r.reverse?326:298)
+   if(prev&&prev.d*d<=0){
+    ends.push(prev.x+(x-prev.x)*prev.d/(prev.d-d))
+    break
+   }
+   prev={x,d}
+  }
+ }
+ return {lo:Math.min(...ends),hi:Math.max(...ends),side:r.reverse?-1:1,sign:r.sign}
+}
+function buildBelt(){
+ const openings=allRamps.map(openingAt)
+ const sections=480,len=beltLength(0)/sections
+ const edge=(s,r)=>{const p=beltPoint(s);p.x+=Math.cos(p.yaw)*r;p.z+=Math.sin(p.yaw)*r;p.y=bridgeLevel;return p}
+ for(let i=0;i<sections;i++){
+  const s=i*len,p=edge(s,0),a=p.yaw-PI/2
+  const strip=(r,w,c,y,h,from=0,to=1,extra=.12)=>beltStrip(edge(s+from*len,r),edge(s+to*len,r),c,y,w,h,extra)
+  strip(0,28,0x424f65,-.54,1.08,0,1,1.05)
+  strip(0,.88,0xd4d2c9,.36,.72)
+  const gap=junctionRamps.some(({on})=>{
+   const d=Math.abs(p.x*on.sign-on.center)
+   return d>73&&d<115&&p.z*on.sign< -300
+  })
+  for(const sign of [-1,1]){
+   strip(sign*.82,.16,lemon,.028,.035)
+   for(const k of [4.8,8.8])strip(sign*k,.17,white,.028,.036,0,.48)
+   let from=0,to=1
+   if(Math.abs(p.z)>310){
+    const span=edge(s+len,0).x-p.x
+    for(const cut of openings){
+     if(cut.side!==sign||cut.sign*p.z>0)continue
+     const u=(cut.lo-p.x)/span,v=(cut.hi-p.x)/span
+     const lo=Math.min(u,v),hi=Math.max(u,v)
+     if(hi<=0||lo>=1)continue
+     if(lo<=0)from=hi
+     else to=lo
+    }
+   }
+   if(from>=to)continue
+   strip(sign*12.88,.19,white,.03,.04,from,to)
+   strip(sign*13.75,.48,0xc5d2d8,.46,.92,from,to)
+   strip(sign*13.75,.52,0x45708a,1,.15,from,to)
+  }
+  base(p.x,0,p.z,a)
+  if(i%6===0&&Math.abs(p.x)>17){
+   box(0x8c9fad,0,8.67,0,3.3,1.55,25)
+   for(const sign of [-1,1]){
+    box(0x92a8b9,0,3.42,sign*8,2.6,10.1,3)
+    box(0x526475,0,-.91,sign*8,4.4,1.8,5)
+   }
+  }
+  if(i%9===0){
+   box(navy,0,14,0,.19,7,.19)
+   box(navy,0,17.55,0,.25,.25,5)
+   for(const sign of [-1,1])box(cream,0,17.34,sign*2.35,.9,.27,1.7)
+  }
+  if(i%30===6&&!gap){
+   const sign=i%60===6?1:-1,q=edge(s,14.1*sign)
+   beltSign(q.x,q.z,a+(sign<0?PI:0),false)
+  }
+  if(i%16===15)beltBatch(p.x,p.z)
+ }
+ for(const ramp of allRamps)rampMesh(ramp)
+ base()
+}
+buildBelt()
+
+// Through lanes are evenly staggered. The collector lane has reservable gaps
+// so entering cars reach cruising speed alongside traffic before joining.
+const highwayStart=cars.length,collectorLength=beltLength(outerLane)
+const highwayLane={edge:false,node:{x:0,z:0}},collector=new Array(51).fill(null)
+const slotSpacing=collectorLength/collector.length
+// Two slow waves per lap, plus a smaller individual speed variation.
+// Neighboring phases stay close even across the loop seam, so faster
+// traffic cannot run through the car in front. Integrate both terms
+// exactly so exit planning and the displayed speed use the same motion.
+const mph=.44704,flowRate=.19,driverRate=.31
+function cruiseDistance(b,t){
+ return b.pace?b.pace*t+b.swing/flowRate*Math.sin(b.phase+t*flowRate)+mph/driverRate*Math.sin(b.driver+t*driverRate):freewaySpeed*t
+}
+function cruiseSpeed(b,t){
+ return b.pace?b.pace+b.swing*Math.cos(b.phase+t*flowRate)+mph*Math.cos(b.driver+t*driverRate):freewaySpeed
+}
+// Ease lateral velocity in and out with a cosine. The middle section
+// has constant sideways speed, including through the second lane.
+const steerTime=1.2,laneSeconds=2.2
+function laneShift(t,duration){
+ if(t<=0)return 0
+ if(t>=duration)return 1
+ const edge=Math.min(t,duration-t)
+ const distance=edge<steerTime
+  ?(edge-steerTime/PI*Math.sin(PI*edge/steerTime))/2
+  :edge-steerTime/2
+ const fraction=distance/(duration-steerTime)
+ return t<duration/2?fraction:1-fraction
+}
+// Integral of the remaining speed difference during a smooth transition.
+// Use the same distance for rendering, gap prediction and the ramp handoff.
+function shiftDistance(seconds,duration,difference){
+ if(!duration)return freewaySpeed*seconds
+ const u=clamp(seconds/duration,0,1)
+ return freewaySpeed*seconds+difference*duration*u*(1-u*u*(1-u*.5))
+}
+function driveBelt(v,t){
+ const b=v.belt
+ if(b.ramp){
+  const r=b.ramp
+  sample(r,b.d,v)
+  v.laneYaw=0;v.cameraLag=0
+  v.deck=v.roadY
+  v.curve=0
+  v.turn=r.on?r.length-b.d<48:b.d<25
+  v.blink=v.turn&&(t%.8)<.4
+  v.left=r.on
+ }else{
+  const dir=Math.sign(b.r)
+  v.laneYaw=0;v.cameraLag=0
+  const travel=cruiseDistance(b,t),d=b.start+dir*travel
+  const order=b.order
+  v.speed=cruiseSpeed(b,t)
+  let progress=0
+  if(order&&t>=order.start){
+   const elapsed=t-order.start
+   const u=clamp((elapsed-order.duration)/5,0,1)
+   const coast=order.coast||0
+   const difference=order.difference||0
+   const blend=order.duration?smooth(clamp(elapsed/order.duration,0,1)):1
+   progress=shiftDistance(elapsed,order.duration,difference)-coast*smooth(u)
+   v.speed=freewaySpeed+difference*(1-blend)-coast*6*u*(1-u)/5
+   beltPoint(order.position+dir*progress,dir*outerLane,v)
+  }
+  else if(order){
+   const u=clamp((t-order.requested)/order.wait,0,1)
+   const adjust=smooth(u)
+   // Derivative of the same displacement used for the wheels and position.
+   v.speed+=6*u*(1-u)*order.offset/order.wait
+   v.run=travel+adjust*order.offset
+   beltPoint(d+dir*adjust*order.offset,b.r,v)
+  }
+  else beltPoint(d,b.r,v)
+  if(dir<0)v.yaw+=PI
+  v.deck=bridgeLevel
+  if(!order)v.run=travel
+  else if(t>=order.start)v.run=cruiseDistance(b,order.start)+(order.offset||0)+progress
+  v.turn=false;v.blink=false
+  if(order&&order.duration&&t>=order.start){
+   const elapsed=t-order.start,duration=order.duration
+   const width=outerLane-Math.abs(b.r)
+   const remaining=width*(1-laneShift(elapsed,duration))
+   v.x-=Math.cos(v.yaw)*remaining
+   v.z-=Math.sin(v.yaw)*remaining
+   const edge=clamp(Math.min(elapsed,duration-elapsed)/steerTime,0,1)
+   const sideways=width*(1-Math.cos(PI*edge))/(2*(duration-steerTime))
+   v.laneYaw=Math.atan2(sideways,v.speed)
+   v.yaw+=v.laneYaw
+   const cameraP=laneShift(elapsed-.24,duration)
+   v.cameraLag=width*(1-cameraP)-remaining
+  }
+  const shifting=order&&order.duration>0&&t<order.start+order.duration&&(t-order.requested<1.6||order.start-t<.8)
+  const nearExit=order?order.due-t<1.5:b.r===outerLane&&b.leave-d<65
+  if(shifting||nearExit||(b.retry&&t-b.waitSince<1.6)){
+   v.turn=true;v.left=false;v.blink=((t-(order?.requested??0))%.8)<.44
+  }
+ }
+}
+function nextExit(b,d){
+ let closest=Infinity
+ for(const {off} of junctionRamps){
+  const at=off.s+collectorLength*Math.ceil((d-off.s)/collectorLength)
+  if(at<closest){closest=at;b.exit=off}
+ }
+ b.leave=closest
+}
+function tripLength(id){
+ return [110,650,1350,collectorLength+240,2*collectorLength+330][id%5]
+}
+function addBeltCar(r,start,i,count){
+ const id=cars.length
+ const v={id,c:paints[(19*i+id*7+Math.floor(i/3))%paints.length],lane:highwayLane,
+  speed:freewaySpeed,run:0,s:0,trips:0,semi:r!==outerLane&&i%21===8,
+  belt:{r,start},pitch:0,heave:0}
+ if(Math.abs(r)<outerLane){
+  const fast=Math.abs(r)<4
+  v.belt.pace=(fast?79:60)*mph
+  v.belt.swing=9*mph
+  v.belt.phase=4*PI*i/count+r
+  v.belt.driver=i*1.17+r
+ }
+ if(r===outerLane){
+  collector[i]=v;v.belt.slot=i
+  nextExit(v.belt,start+tripLength(i))
+ }
+ cars.push(v)
+ driveBelt(v,0)
+}
+for(const r of [-10.8,-6.8,-2.8,2.8,6.8]){
+ const length=beltLength(r),count=Math.ceil(length/(r===-outerLane?64:Math.abs(r)===6.8?51:34))
+ for(let i=0;i<count;i++)addBeltCar(r,(i+.44+.032*r+.05*Math.sin(i*2.31+r))*length/count,i,count)
+}
+for(let i=0;i<collector.length;i++)if(i%3!==1)addBeltCar(outerLane,i*slotSpacing,i)
+let collectorCount=collector.filter(Boolean).length
+// Check the swept path across the opposite coastal lane before committing.
+const crossCheck={}
+function rampClear(r){
+ const l=r.cross,edge=(r.center+(r.on?5.175:-5.175))*r.sign
+ for(const car of l.queue){
+  sample(l.link,l.link.length+car.s,crossCheck)
+  const ahead=(crossCheck.x-edge)*r.sign
+  if(Math.abs(crossCheck.z+236.85*r.sign)<21&&ahead>-(car.semi?15:8)&&ahead<29)return false
+ }
+ return true
+}
+// Reserve front and rear clearance in the moving exit lane before a
+// vehicle leaves the coastal road. No through driver has to brake for it.
+const mergeClearance=freewaySpeed*1.5+8
+const parallelRun=28
+function mergeOpen(phase){
+ if(reservedGap(1,phase,mergeClearance))return false
+ for(const w of collector){
+  if(!w)continue
+  if(Math.abs(wrappedGap(w.belt.start-phase,collectorLength))<mergeClearance)return false
+ }
+ return true
+}
+function rampEntry(r,t){
+ if(r.car||collectorCount>=collector.length)return
+ const q=r.source.queue
+ const v=q.find(c=>wantsRamp(c)&&!c.fromRamp&&Math.abs(c.s+r.source.link.length-19)<.25)||q.at(-1)
+ if(!v||v.fromRamp||(!wantsRamp(v)&&(v.goal||v.semi||v.speed<5))||v.s+r.source.link.length<18.65||v.s+r.source.link.length>19.25)return
+ if(!rampClear(r))return
+ const travel=2*(r.length-parallelRun)/(v.speed+freewaySpeed)+parallelRun/freewaySpeed
+ const ideal=(r.s-(t+travel)*freewaySpeed)/slotSpacing
+ // Pick a free gap and vary the approach acceleration to meet it.
+ for(let k=Math.floor(ideal+.14);k>=ideal-1.8;k--){
+  const slot=(k%collector.length+collector.length)%collector.length
+  if(collector[slot]||!mergeOpen(k*slotSpacing))continue
+  const duration=(r.s-k*slotSpacing)/freewaySpeed-t
+  q.splice(q.indexOf(v),1);collectorCount++
+  v.shiftLane=false;v.lane=highwayLane;v.s=0;v.path=null;v.exitSignal=false
+  v.belt={r:outerLane,slot,ramp:r,d:0,elapsed:0,duration,initial:v.speed,start:k*slotSpacing}
+  r.car=collector[slot]=v
+  return
+ }
+}
+// Distances increase in the travel direction, even on the counterclockwise deck.
+const exitOrders=new Set()
+// Map the same location onto another lane without changing the turn angle.
+function laneDistance(d,from,to){
+ const length=beltLength(from)
+ d-=length*Math.floor(d/length)
+ let result=0
+ for(const leg of beltLegs){
+  if(d<=leg[4])return result+d
+  d-=leg[4];result+=leg[4]
+  const angle=d/(beltRadius-from)
+  if(angle<=PI/2)return result+angle*(beltRadius-to)
+  d-=(beltRadius-from)*PI/2;result+=(beltRadius-to)*PI/2
+ }
+ return result
+}
+// Each reservation moves at cruise speed. Compare phases in the destination
+// lane, wrapping at the start of the loop, including future ramp arrivals.
+function wrappedGap(d,length){return d-length*Math.round(d/length)}
+function reservedGap(dir,phase,space){
+ const length=beltLength(dir*outerLane)
+ for(const v of exitOrders){
+  const b=v.belt
+  if(Math.sign(b.r)!==dir)continue
+  if(Math.abs(wrappedGap(phase-b.order.phase,length))<space+(b.order.coast||0))return true
+ }
+ return false
+}
+function requestExit(v,t){
+ const b=v.belt
+ if(!b||b.order||b.ramp&&!b.ramp.on)return
+ if(b.ramp){b.requested=true;return}
+ const dir=Math.sign(b.r),target=dir*outerLane,length=beltLength(target)
+ const lanesAcross=Math.round((outerLane-Math.abs(b.r))/4)
+ const duration=lanesAcross?steerTime+lanesAcross*laneSeconds:0
+ // Test clearance from first body overlap until the rear has passed.
+ const overlap=(v.semi?3.1:2.65)*laneSeconds/4
+ const clearTime=steerTime/2+overlap
+ const neighbors=[]
+ for(const w of cars){
+  const other=w.belt
+  if(!other||w===v||other.order||other.r*dir<=0||other.ramp&&!other.ramp.on)continue
+  const span=beltLength(other.r)
+  const ahead=dir*wrappedGap(other.start+dir*cruiseDistance(other,t)-laneDistance(b.start+dir*cruiseDistance(b,t),b.r,other.r),span)
+  if(Math.abs(ahead)<220)neighbors.push({w,ahead})
+ }
+ // Prefer an immediate merge. In traffic, ease into the nearest open gap
+ // before crossing the lane line instead of pushing another car sideways.
+ // Outer-lane traffic shares a cruise speed. Reserve the full range
+ // from the initial lane change to the final following distance.
+ const traffic=[]
+ if(duration){
+  for(const w of cars){
+   const o=w.belt
+   if(!o||w===v||o.r*dir<=0||o.ramp&&!o.ramp.on)continue
+   if(o.order||o.r===target)traffic.push({phase:o.order?.phase??o.start,loss:o.order?.coast||0,tail:w.semi?6:0})
+  }
+ }
+ let position,start,wait,offset,phase,coast=0
+ const tryGap=(delta,delay)=>{
+  const when=t+delay
+  const at=laneDistance(b.start+dir*(cruiseDistance(b,when)+delta),b.r,target)
+  const diff=duration?cruiseSpeed(b,when)-freewaySpeed:0
+  const slot=at+dir*(diff*duration*.5-freewaySpeed*when)
+  let front=Infinity,rear=Infinity
+  for(const car of traffic){
+   const d=dir*wrappedGap(car.phase-slot,length)
+   if(d>=0)front=Math.min(front,d-car.loss-car.tail)
+   else rear=Math.min(rear,-d-(v.semi?6:0))
+  }
+  // Aim for about one second of clear road beyond the bumpers.
+  const loss=Math.max(0,33-front)
+  if(loss>14||rear-loss<17)return false
+  if(!duration&&reservedGap(dir,slot,16))return false
+  for(const {w,ahead} of neighbors){
+   const o=w.belt
+   if(o.ramp?.on&&Math.abs(wrappedGap(slot-o.start,length))<mergeClearance)return false
+   const lateral=(o.r-b.r)*dir
+   if(lateral<0)continue
+   if(!lateral){
+    const clearance=(ahead<0?v.semi:w.semi)?15:9
+    const side=Math.sign(ahead)
+    const entry=dir*(o.start-b.start)+cruiseDistance(o,when)-cruiseDistance(b,when)-delta
+    if(side*wrappedGap(entry,beltLength(b.r))<clearance)return false
+    // A fast follower keeps closing until the rear clears the original lane.
+    const last=clearTime
+    const end=laneDistance(at+dir*shiftDistance(last,duration,diff),target,o.r)
+    if(side*wrappedGap(dir*(o.start-end)+cruiseDistance(o,when+last),beltLength(o.r))<clearance)return false
+    continue
+   }
+   const crossing=steerTime/2+lateral/4*laneSeconds-overlap
+   const point=laneDistance(at+dir*shiftDistance(crossing,duration,diff),target,o.r)
+   const gap=wrappedGap(dir*(o.start-point)+cruiseDistance(o,when+crossing),beltLength(o.r))
+   const buffer=(gap>0?w.semi:v.semi)?15:9
+   if(Math.abs(gap)<buffer+(gap<0&&Math.abs(o.r)===outerLane?5:0))return false
+   if(lateral<outerLane-Math.abs(b.r)){
+    const last=crossing+2*overlap
+    const end=laneDistance(at+dir*shiftDistance(last,duration,diff),target,o.r)
+    const later=wrappedGap(dir*(o.start-end)+cruiseDistance(o,when+last),beltLength(o.r))
+    if(later*Math.sign(gap)<buffer)return false
+   }
+  }
+  coast=loss;position=at;phase=slot;start=when;wait=delay;offset=delta
+  return true
+ }
+ if(!tryGap(0,0)){
+  // Search by earliest arrival at an open space, bounding acceleration
+  // and peak speed throughout the adjustment instead of forcing a cut-in.
+  search:for(let delay=1;delay<=10;delay+=.25){
+   const mid=cruiseSpeed(b,t+delay/2)
+   const margin=b.pace?(b.swing*flowRate+mph*driverRate)*delay/2:0
+   const coast=Math.min(21,delay*4,delay*delay*.72,delay*(mid-margin-50*mph)/1.5)
+   const gain=Math.min(10,delay*(89*mph-mid-margin)/1.5,delay*delay*.48)
+   for(let m=.5;m<=Math.max(coast,gain);m+=.5){
+    if(m<=gain&&tryGap(m,delay)||m<=coast&&tryGap(-m,delay))break search
+   }
+   if(tryGap(0,delay))break
+  }
+ }
+ if(position===undefined){
+  b.waitSince??=t;b.retry=t+.55;pendingExits.add(v);driveBelt(v,t);return
+ }
+ pendingExits.delete(v);b.retry=0
+ const difference=duration?cruiseSpeed(b,start)-freewaySpeed:0
+ b.order={start,position,duration,difference,requested:t,offset,wait,phase,coast}
+ selectOffRamp(v,b.order,t)
+ exitOrders.add(v)
+ driveBelt(v,t)
+}
+const pendingExits=new Set()
+function serveExits(t){
+ for(const v of pendingExits)if(t>=v.belt.retry)requestExit(v,t)
+ for(const v of exitOrders){
+  const b=v.belt,{due,ramp}=b.order
+  if(t<due)continue
+  exitOrders.delete(v)
+  b.order=null
+  // Do not let a ramp queue spill into the moving lane.
+  const tail=ramp.waiting?.at(-1)||ramp.car
+  if(tail&&tail.belt.d<Math.min(92,ramp.length*.64)){
+   const dir=Math.sign(b.r)
+   b.order={ramp,start:t,position:ramp.s+dir*(t-due)*freewaySpeed,duration:0,phase:ramp.s-dir*due*freewaySpeed,requested:t}
+   selectOffRamp(v,b.order,t,true)
+   exitOrders.add(v)
+   continue
+  }
+  if(ramp.car)(ramp.waiting??=[]).push(v)
+  else ramp.car=v
+  if(b.slot!==undefined){collector[b.slot]=null;collectorCount--}
+  b.ramp=ramp;b.d=(t-due)*freewaySpeed;b.requested=false
+ }
+}
+function advanceRamps(dt,t){
+ for(const {on,off} of junctionRamps){
+  const entering=on.car
+  if(entering){
+   const b=entering.belt
+   b.elapsed+=dt
+   const accel=b.duration-parallelRun/freewaySpeed
+   const u=Math.min(1,b.elapsed/accel),u2=u*u
+   // Cubic with matched endpoint speeds.
+   const d=(on.length-parallelRun)*u2*(3-2*u)+accel*u*(1-u)*((1-u)*b.initial-u*freewaySpeed)+Math.max(0,b.elapsed-accel)*freewaySpeed
+   entering.speed=(d-b.d)/dt;entering.run+=d-b.d;b.d=d
+   if(b.elapsed>=b.duration){
+    on.car=null;b.ramp=null;entering.speed=freewaySpeed
+    nextExit(b,on.s+tripLength(entering.id+entering.trips))
+    if(entering.goal==='merge')arrived(entering)
+    if(b.requested||entering.goal)requestExit(entering,t+dt)
+   }
+  }
+  rampEntry(on,t+dt)
+ }
+ for(const off of allRamps){
+  if(off.on)continue
+  if(off.waiting?.length){
+   let leader=off.car
+   for(const follower of off.waiting){
+    const b=follower.belt
+    const room=Math.max(0,leader.belt.d-b.d-gap*slots(leader))
+    const target=Math.sqrt(leader.speed**2+9*room)
+    follower.speed=Math.min(freewaySpeed,target,follower.speed+4*dt)
+    const step=Math.min(room,dt*follower.speed)
+    follower.run+=step;b.d+=step
+    leader=follower
+   }
+  }
+  const leaving=off.car
+  if(leaving){
+   const b=leaving.belt
+   const left=off.length-b.d
+   let limit=Math.sqrt(100+(freewaySpeed**2-100)*(1-b.d/off.length))
+   if(!b.reserved&&left<80)off.dest.rampOccupied=true
+   const tail=off.dest.queue.at(-1)
+   if(!b.reserved&&left<55&&!off.dest.reserved&&(!tail||tail.s>=-18.65+gap*slots(tail)+.5)){
+    off.dest.rampOccupied=true;off.dest.reserved+=slots(leaving);b.reserved=true
+   }
+   if(!b.committed&&left<49){
+    if(left<=24&&b.reserved&&rampClear(off))b.committed=true
+    if(!b.committed&&(!b.reserved||!rampClear(off)))limit=Math.min(limit,Math.sqrt(12*Math.max(0,left-21)))
+   }
+   leaving.speed=Math.min(limit,leaving.speed+dt*4)
+   b.d+=dt*leaving.speed;leaving.run+=dt*leaving.speed
+   if(b.d>=off.length){
+    off.car=off.waiting?.shift()||null;off.dest.reserved-=slots(leaving);off.dest.rampOccupied=false
+    // Continue along the ramp tangent. The country link approaches this
+    // same lane from the side, so its curve is not part of this trip.
+    const end=off.points.at(-1),node=off.dest.node
+    leaving.belt=null
+    if(leaving.goal==='exit')arrived(leaving)
+    leaving.s=stop-Math.abs(end.z-node.z)+(b.d-off.length)
+    leaving.speed=Math.min(10,leaving.speed);leaving.trips++;leaving.lastExitTick=tick
+    plan(leaving,off.dest,true);off.dest.queue.push(leaving)
+   }
+  }
+ }
+ serveExits(t+dt)
+ for(const v of collector){
+  if(!v||v.belt.ramp||v.belt.order||v.belt.retry)continue
+  const b=v.belt,d=b.start+freewaySpeed*(t+dt)
+  if(d<b.leave)continue
+  const r=b.exit
+  if(collectorCount>Math.ceil(collector.length/2)&&!r.car&&load(r.dest)===0&&![...exitOrders].some(w=>w.belt.order.ramp===r&&w.belt.order.due-t<5)){
+   collectorCount--
+   b.reserved=true;r.dest.reserved++;r.dest.rampOccupied=true;r.car=v;collector[b.slot]=null
+   b.ramp=r;b.d=d-b.leave
+  }else nextExit(b,d+1)
+ }
+}
+
+// Reverse lane graph. A route only changes a decision before entering a junction.
+const destinations={
+ merge:'Highway merge',exit:'Highway exit',lake:'Lakeside neighborhood',
+ west:'West Cottages',city:'Downtown',country:'Country road',circle:'Roundabout',rail:'Rail crossing'
+}
+const routes=new Map()
+for(const {on} of junctionRamps)on.source.entrance=on
+for(const l of lanes)l.predecessors=[]
+for(const l of lanes){
+ const add=(out,dir,shift=false,path=null)=>{
+  const cost=(out.link?.length??block)+31+(shift?25:dir?8:0)
+  out.predecessors.push({l,dir,shift,out,cost,path})
+ }
+ add(exitLane(l,0),0)
+ const turn=l.track?1:-1
+ add(exitLane(l,turn),turn)
+ if(!l.track&&!l.node.round&&rampLeftPaths[l.h]){
+  const ramp=l.node.incoming[2*((l.h+3)%4)+1].coastExit
+  if(ramp?.entrance)add(ramp,-1,false,rampLeftPaths[l.h])
+ }
+ if(!l.node.round&&!atEdge(l.node,l.h)){
+  const straight=exitLane(l,0)
+  add(straight.node.incoming[2*l.h+1-l.track],0,true)
+ }
+}
+function routeTarget(l,goal){
+ switch(goal){
+  case 'merge':case 'exit':return !!l.entrance
+  case 'lake':return !!l.link?.harborRoute
+  case 'west':return l.node.x===-256&&Math.abs(l.node.z)<=64&&!l.edge
+  case 'city':return !l.node.x&&!l.node.z
+  case 'country':return l.edge&&!l.link.harborRoute&&!l.link.extension&&!l.entrance
+  case 'circle':return l.node.round
+  case 'rail':return !!l.rail
+ }
+}
+function routeTable(goal){
+ if(routes.has(goal))return routes.get(goal)
+ const table=new Map(),open=[]
+ for(const l of lanes)if(routeTarget(l,goal)){
+  table.set(l,{cost:0});open.push(l)
+ }
+ while(open.length){
+  const out=open.shift(),d=table.get(out).cost
+  for(const step of out.predecessors){
+   const cost=d+step.cost
+   if(cost>=(table.get(step.l)?.cost??Infinity))continue
+   table.set(step.l,{...step,cost})
+   open.push(step.l)
+  }
+ }
+ routes.set(goal,table)
+ return table
+}
+function arrived(v){
+ v.reached=v.goal;v.goal=null
+}
+function wantsRamp(v){return v.goal==='merge'||v.goal==='exit'}
+function navigate(v){
+ const l=v.lane
+ if(!v.goal||v.belt||v.path||v.fromRamp)return
+ const step=routeTable(v.goal).get(l)
+ if(!step)return
+ if(!step.out){
+  if(v.goal==='country')arrived(v)
+  return
+ }
+ v.rampTurn=step.path?step:null
+ v.shiftLane=step.shift
+ v.dir=step.dir;v.left=step.shift?!!l.track:step.dir<0;v.turn=step.shift||!!step.dir
+}
+function setDestination(v,goal,t){
+ v.goal=goal||null;v.reached=null
+ if(v.belt){
+  const b=v.belt
+  if(!goal){
+   if(!b.order){pendingExits.delete(v);b.retry=0;b.requested=false}
+  }else if(goal==='merge'&&!b.ramp)arrived(v)
+  else if(b.order&&b.order.due-t>1)selectOffRamp(v,b.order,t)
+  else if(goal!=='merge'&&!b.ramp?.on)requestExit(v,t)
+ }else if(!v.path){
+  plan(v,v.lane,!!v.fromRamp)
+ }
+}
+function routeProgress(v){
+ if(!v.goal||v.path||v.fromRamp||!routeTarget(v.lane,v.goal))return
+ if(v.goal==='lake'&&v.x>355||v.goal==='rail'&&v.s>=-15||['circle','city','west'].includes(v.goal)&&v.s>=-2)arrived(v)
+}
+
+// Estimate the streets the driver will actually take. Ramp arrivals must
+// continue straight through their first junction, just as in plan().
+function streetSeconds(ramp,goal,due){
+ if(!goal||goal==='exit'||goal==='merge')return 0
+ const table=routeTable(goal)
+ let lane=ramp.dest
+ let elapsed=2*ramp.length/(freewaySpeed+10)+Math.max(0,64-stop-34.15)/10
+ elapsed+=2*((ramp.car?1:0)+(ramp.waiting?.length||0))
+ for(let j=0;j<=lanes.length;j++){
+  const step=j?table.get(lane):{out:exitLane(lane,0),dir:0}
+  if(!step?.out)break
+  elapsed+=Math.min(6,load(lane)*1.25)
+  if(!lane.node.round){
+   const phase=(due+elapsed+(lane.h%2?half:0))%cycle
+   const green=lane.h<2?yellow:lastYellow
+   const wait=phase<green?0:cycle-phase
+   // Exact timing becomes less reliable farther down the route.
+   const predicted=1/(1+j*.35)
+   elapsed+=predicted*wait+(1-predicted)*(cycle-green)**2/(2*cycle)
+  }
+  const path=step.path||(step.shift?shiftPaths[2*lane.h+lane.track]:pathFor(lane,step.dir))
+  elapsed+=path.length/(lane.node.round||step.dir?7:10)
+  lane=step.out
+  if(goal==='country'&&routeTarget(lane,goal))break
+  if(goal==='lake'&&lane.link?.harborRoute){
+   elapsed+=(lane.link.points.find(p=>p.x>=355)?.s??lane.link.length)/7
+   break
+  }
+  if(goal==='rail'&&lane.rail){elapsed+=(block-15)/10;break}
+  const site=lane.rail||lane.link?.gate
+  if(site){
+   const phase=railPhase(site,due+elapsed+1)
+   if(phase>=warningStart)elapsed+=railPeriod-phase+passTime+7
+   else elapsed+=Math.max(0,passTime+7-phase)
+  }
+  elapsed+=(lane.link?.length??block)/10
+ }
+ return elapsed
+}
+function selectOffRamp(v,order,t,skip=false){
+ const dir=Math.sign(v.belt.r),length=beltLength(dir*outerLane)
+ const {start,duration,position,difference=0,coast=0}=order
+ const here=position*dir+difference*duration*.5
+ const lead=Math.max(8+duration*freewaySpeed,(t-start)*freewaySpeed+8-coast)
+ const blocked=skip?order.ramp:null
+ let best=Infinity
+ for(const r of allRamps){
+  if(r.on||Boolean(r.reverse)!==(dir<0)||r===blocked)continue
+  const s=dir*r.s
+  const distance=s+length*Math.ceil((here+lead-s)/length)-here
+  let travel=distance/freewaySpeed
+  if(coast)for(let i=0;i<8;i++)
+   travel=(distance+coast*smooth(clamp((travel-duration)/5,0,1)))/freewaySpeed
+  const due=start+travel
+  const eta=due+streetSeconds(r,v.goal,due)
+  if(eta<best){best=eta;order.ramp=r;order.due=due}
+ }
+}
+
+let simulationTime=0
+function advance(seconds){
+ while(simulationTime<seconds-1e-8){
+  const dt=Math.min(1/30,seconds-simulationTime)
+  simulate(dt,simulationTime);advanceRamps(dt,simulationTime);simulationTime+=dt
+  for(const v of cars)if(v.lane.link?.harborRoute||v.springs){
+   pose(v,simulationTime)
+   suspension(v,dt)
+  }
+ }
+ for(const v of cars){
+  if(v.belt){driveBelt(v,seconds);continue}
+  pose(v,seconds)
+  v.deck=v.lane.edge?pavementHeight(v.x,v.z):0
+ }
+ for(const w of walkers)walkerPose(w)
+}
+const junctions=lights.concat(circles)
+advance(0)
+const position=o=>o.z
+selected=cars.findIndex(o=>o.left&&o.lane.node.x===0&&o.lane.node.z===64&&o.heading===0)
+light=lights.findIndex(([a,b])=>a===0&&b===64)
+
+// Seeded separately so the road wear stays fixed without changing city colors.
+const potholes=[]
+for(const lane of lanes){
+ const hash=Math.imul(lane.index+37,0x9e3779b1)>>>0
+ if(lane.edge||hash%13!==0)continue
+ const [fx,fz]=directions[lane.h]
+ const r=inner+lane.track*laneWidth+((hash>>>9)&1?1:-1)
+ const s=-11-(hash>>>12)%13
+ const hole={x:(lane.node.x+fx*(s-stop)-fz*r),
+             z:(lane.node.z+fz*(s-stop)+fx*r),
+             s,h:lane.h,side:r>inner+lane.track*laneWidth?1:-1,hits:[],size:1.16+((hash>>>6)%6)*.075}
+ lane.hole=hole
+ potholes.push(hole)
+}
+// Sample both tire contacts on the same raised surface as the street mesh.
+// Keep suspension state in simulation time so changing cameras never resets it.
+function suspension(v,dt){
+ const active=!v.path&&v.lane.link?.harborRoute&&v.x>330
+ if(!active){
+  v.springs=null
+  v.pitch=v.heave=0
+  return
+ }
+
+ let d=Infinity
+ for(const x of humps)if(Math.abs(v.x-x)<7){d=v.x-x;break}
+ if(!Number.isFinite(d)){
+  v.springs=null
+  v.pitch=v.heave=0
+  return
+ }
+ const axis=Math.sin(v.yaw)
+ const axles=v.springs??=[{offset:1.4},{offset:-1.4}]
+ const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps
+ for(const a of axles){
+  const contact=humpHeight(d+axis*a.offset)
+  if(a.y===undefined){a.y=a.tire=contact;a.speed=0}
+  for(let i=1;i<=steps;i++){
+   const road=a.tire+(contact-a.tire)*i/steps
+   a.speed+=h*(125*(road-a.y)-8*a.speed)
+   a.y+=a.speed*h
+  }
+  a.tire=contact
+  a.body=.35*contact+.65*a.y
+ }
+ v.pitch=Math.atan2(axles[0].body-axles[1].body,2.8)
+ v.heave=(axles[0].body+axles[1].body)/2
+}
+function roadDip(v){
+ if(v.deck)return v.deck+(v.heave||0)
+ const hole=v.lane.hole
+ if(v.path||!hole)return 0
+ const d=Math.abs(v.s-hole.s)-1.4
+ const u=Math.max(0,1-Math.abs(d)/(.7+hole.size*.45))
+ const rebound=Math.max(0,1-Math.abs(d-1.24)/.82)
+ return hole.size*(-.145*smooth(u)+.072*smooth(rebound)*Math.min(1,v.speed/6))
+}
+function roadWear(x,z,rx,rz){
+ for(const h of potholes){
+  const a=near(h.x,x),b=near(h.z,z),k=h.size
+  if(Math.abs(a-x)>rx||Math.abs(b-z)>rz)continue
+  base(a,0,b,h.h*PI/2)
+  for(const hit of h.hits){
+   const age=now-hit.time
+   if(age<0||age>.68)continue
+   for(let i=0;i<10;i++){
+    const t=age/(.42+.06*(i%5))
+    if(t>=1)continue
+    const arc=4*t*(1-t),spread=hit.force*t
+    const dx=h.side*(.18+spread*(1.15+.44*(i%4)))
+    const dz=spread*(Math.sin(i*7.7)*2.15+.7)
+    const size=(i%3?.19:.43)*(.5+.5*hit.force)*(1-t*t)
+    box(i%3?0x958778:0xe5d4b8,dx,.09+arc*hit.force*(.6+i%4*.34),dz,size,size*.8,size,t*6,i+t*4)
+   }
+  }
+  // Chipped rim, shadowed asphalt, gravel and a short crack.
+  put(1,0xb5b3a5,0,.004,0,k,.014,k*1.25)
+  put(1,0x11192a,0,.014,.02,k*.87,.012,k*1.09)
+  put(1,0x242f40,.025,.023,.07,k*.7,.01,k*.84)
+  disc(0x30394a,-k*.31,.016,-k*.33,.35*k,.018)
+  disc(0xb5b3a5,k*.28,.03,k*.19,.13,.035)
+  disc(0x626d7c,-k*.19,.03,-k*.26,.17,.04)
+  box(0x283344,.12,.01,k*.69,.055,.015,.48,.3)
+  box(0x283344,.115,.01,k*.69+.33,.045,.015,.29,-.52)
+ }
+ base()
+}
+
+// Tilt the assembled body around the axle midpoint in its own heading.
+function pitchBody(v,x,z){
+ const sn=Math.sin(v.yaw),cs=Math.cos(v.yaw)
+ const rise=Math.sin(v.pitch),tilt=Math.cos(v.pitch)
+ const pivot=v.deck+v.heave+.49
+ for(let j=0;j<2;j++){
+  const stream=parts[j],data=stream.data
+  for(let i=v.pickStart[j]*12;i<stream.length;i+=12){
+   const forward=(data[i]-x)*sn-(data[i+2]-z)*cs
+   if(Math.abs(forward)>2.6)continue
+   if(Math.abs(data[i+1]-pivot)<.001&&Math.abs(Math.abs(forward)-1.4)<.001){
+    data[i+1]=v.deck+.49+v.springs[forward>0?0:1].tire
+    continue
+   }
+   // Rotate around axle height, keeping the roof and bumpers rigid.
+   const height=data[i+1]-pivot
+   const shift=forward*(tilt-1)-height*rise
+   data[i]+=sn*shift
+   data[i+2]-=cs*shift
+   data[i+1]=pivot+height*tilt+forward*rise
+   data[i+10]+=v.pitch
+  }
+ }
+}
+function bikePosition(b){
+ const [dx,dz]=directions[b.h]
+ if(b.link)return sample(b.link,b.link.length+b.s+stop)
+ return {x:b.node.x+dx*b.s-dz*cycleOffset,z:b.node.z+dz*b.s+dx*cycleOffset,yaw:b.h*PI/2}
+}
+// Build each wheel from a tire, a rim and rotating spokes.
+function drawBikes(x,z,rx,rz,hidden){
+ for(const b of bikes){
+  const pos=bikePosition(b),bx=near(pos.x,x),bz=near(pos.z,z)
+  if(Math.abs(bx-x)>rx||Math.abs(bz-z)>rz||hidden(bx-x,bz-z,5))continue
+  base(bx,.045,bz,pos.yaw)
+  const c=paints[b.id%8],frame=paints[(b.id+3)%8],spin=b.run/.39
+  if(mode===8&&bikeEye&&b===bikes[bikeIndex]){
+   box(frame,0,1.09,-.74,.095,.7,.1,0,-.18)
+   box(ink,0,1.44,-.8,1.12,.07,.08)
+   box(c,0,1.45,-.8,.17,.1,.12)
+   disc(cream,.24,1.51,-.8,.13,.09)
+   for(const s of [-1,1]){
+    box(navy,s*.46,1.44,-.8,.29,.105,.115)
+    disc(lemon,s*.43,1.46,-.78,.175,.16)
+    box(c,s*.43,1.34,-.55,.18,.17,.46,0,.36)
+   }
+   continue
+  }
+  for(const u of [-.72,.72]){
+   disc(ink,0,.39,u,.78,.16,0,PI/2)
+   disc(cream,0,.39,u,.59,.17,0,PI/2)
+   disc(navy,0,.39,u,.49,.18,0,PI/2)
+   for(let i=0;i<3;i++)box(cream,0,.39,u,.195,.048,.49,0,spin+i*PI/3)
+  }
+  const tube=(color,x,y,z,Y,Z,w)=>box(color,x,(y+Y)/2,(z+Z)/2,w,Math.hypot(Y-y,Z-z),w,0,Math.atan2(Z-z,Y-y))
+  tube(frame,0,.39,.72,.92,.23,.1)
+  tube(frame,0,.39,.72,.4,0,.11)
+  tube(frame,0,.4,0,.94,.23,.12)
+  tube(frame,0,.4,0,.92,-.5,.11)
+  tube(frame,0,.91,.23,.92,-.5,.1)
+  tube(ink,0,.39,-.72,1.28,-.45,.1)
+  box(ink,0,1.28,-.45,.91,.09,.1)
+  box(ink,0,.96,.22,.34,.11,.38)
+  box(c,0,1.39,.08,.6,.74,.43,0,-.34)
+  box(navy,0,1.49,.38,.51,.54,.24,0,-.34)
+  box(orange,0,1.52,.51,.45,.1,.05)
+  disc(lemon,0,1.98,-.14,.63,.54)
+  disc(c,0,2.24,-.14,.77,.22)
+  disc(white,0,2.39,-.14,.48,.12)
+  for(const s of [-1,1]){
+   const y=.43+s*.22*Math.cos(spin*.42),u=s*.22*Math.sin(spin*.42)
+   tube(navy,s*.2,1.08,.18,y+.32,-.28,.2)
+   tube(blue,s*.2,y+.32,-.28,y,u,.17)
+   box(ink,s*.22,y,u,.22,.14,.35)
+   tube(c,s*.34,1.66,-.03,1.29,-.45,.19)
+   disc(lemon,s*.37,1.28,-.45,.2,.21)
+   disc(ink,s*.13,2,-.43,.061,.05,PI/2)
+  }
+ }
+ base()
+}
+
+for(const v of cars){
+ v.model=v.semi?7:fleet[v.id%fleet.length]
+ if(v.model===6)v.c=lemon
+}
+function lamps(x,z){
+ for(let i=0;i<4;i++){
+  base(x,0,z,i*PI/2)
+  const active=laneSignal(now,i,x,z)
+  disc(navy,9.78,3.34,-10.3,.19,6.68)
+  box(navy,5.55,6.66,-10.3,8.68,.16,.17)
+  for(const direction of [-1,1]){
+   const center=laneWidth+direction*inner
+   const inside=direction<0
+   box(ink,center,inside?5.26:5.69,-10.3,1.38,inside?3.66:2.8,.46)
+   for(let k=0;k<4;k++){
+    if(!inside&&k===2)continue
+    const row=k===2?3:k===3?2:k
+    const y=6.56-row*.86
+    const lit=[0xff2020,0xffb500,0x25ff73,0x25ff73][k]
+    const dark=[0x512932,0x514227,0x375b50,0x194634][k]
+    const color=(k===2?active.arrow:active.dot===k)?lit:dark
+    if(k===2)arrowFace(center,y,-10.02,direction,1.15,color)
+    else disc(color,center,y,-10.04,.68,.13,PI/2)
+   }
+   // Split pavement arrow: straight plus the permitted turn.
+   box(white,center,.044,34,.19,.035,3.1)
+   box(white,center+direction*.52,.044,34.15,1.12,.035,.19)
+   for(const s of [-1,1]){
+    box(white,center+s*.23,.046,32.78,.18,.035,.82,s*.68)
+    box(white,center+direction*.8,.046,34.15+s*.2,.7,.035,.18,-direction*s*.68)
+   }
+  }
+  box(white,laneWidth,.045,12.65,6.8,.045,.31)
+ }
+ base()
+}
+// Arrow faces the driver. Its head is mirrored for the right-hand telltale.
+function arrowFace(x,y,z,side,scale,tint){
+ box(tint,x,y,z,.85*scale,.18*scale,.06*scale)
+ for(let s of [-1,1])box(tint,x+side*.29*scale,y+s*.17*scale,z,.51*scale,.18*scale,.06*scale,0,0,-side*s*.76)
+}
+function roundabout(x,z){
+ base(x,0,z)
+ // A pale curb, striped apron and planted island with a toy fountain.
+ disc(white,0,.09,0,8.25,.16)
+ disc(0xb76341,0,.18,0,7.84,.12)
+ disc(green,0,.3,0,6.64,.28)
+ disc(cream,0,.58,0,4.45,.38)
+ disc(0x26bfea,0,.8,0,4.03,.14)
+ disc(white,0,1.15,0,.86,.76)
+ disc(cream,0,1.55,0,2.15,.2)
+ disc(0x55daff,0,1.7,0,1.92,.15)
+ disc(0x6ce6ff,0,2.06,0,.51,.74)
+ for(let j=0;j<24;j++){
+  base(x,0,z,j*PI/12)
+  box(j%2?white:red,0,.235,3.88,.99,.14,.41)
+  if(j%2===0){
+   disc(j%4?lemon:rose,0,.56,2.78,.55,.28)
+   box(cream,0,.035,6.86,1.19,.03,.1)
+  }
+  if(j%6===0){
+   // Lane guidance, yield teeth and a red triangular sign facing the approach.
+   for(let k=0;k<6;k++)for(let m=0;m<3;m++)
+    box(white,.68+k*1.1,.049,12.25+m*.18,.72-m*.24,.04,.2)
+   disc(navy,9.84,1.55,12.5,.13,3.1)
+   for(let k=0;k<10;k++){
+    box(red,9.84,3.55-k*.12,12.5,1.42-k*.136,.13,.13)
+    if(k>0&&k<8)box(white,9.84,3.55-k*.12,12.58,1.02-k*.13,.13,.06)
+   }
+   for(let side of [-1,1])box(white,0,.042,5.41+side*.24,.86,.034,.2,-side*.65)
+  }
+ }
+ base()
+}
+let walkerIndex=24,eyeLevel=false
+let bikeIndex=0,bikeEye=false
+function bikeLabel(){
+ const b=bikes[bikeIndex]
+ const state=b.speed<.05?'Waiting':b.s> -stop?'Crossing':'Riding'
+ const text='Cyclist '+(b.id+1)+' · '+state+' · E '+(bikeEye?'Follow':'Eye level')
+ if($('info').textContent!==text)$('info').textContent=text
+}
+function walkLabel(){
+ const w=walkers[walkerIndex]
+ const state=w.stage==='crossing'?'Crossing':w.stage==='turning'?'At curb':'Waiting'
+ const text='Pedestrian '+(w.id+1)+' · '+state+' · E '+(eyeLevel?'Follow':'Eye level')
+ if($('info').textContent!==text)$('info').textContent=text
+}
+function walkSigns(w,x,z){
+ // Face the walk signal toward the waiting pedestrian.
+ for(let h=0;h<4;h++){
+ // Keep the post immediately behind a followed walker out of the lens.
+ if(mode===7&&w===walkers[walkerIndex]&&h!==w.h)continue
+ const go=h===w.h&&w.stage==='crossing'
+ base(x,0,z,h*PI/2)
+ const sx=w.side+1.05,sz=-w.side
+ disc(navy,sx,1.38,sz,.095,2.7)
+ box(ink,sx,2.58,sz,.84,1.1,.22)
+ const c=go?0x25ff73:0xff3633
+ disc(c,sx,2.89,sz+.135,.19,.06,PI/2)
+ box(c,sx,2.6,sz+.135,.115,.39,.06)
+ for(let side of [-1,1]){
+  box(c,sx+side*.105,2.64,sz+.14,.082,.29,.055,0,0,go?-side*.85:0)
+  box(c,sx+side*(go?.105:.065),2.32,sz+.14,.087,.31,.055,0,0,go?side*.58:0)
+ }
+ }
+ base()
+}
+const trainViews=['Chase','Cab','Passenger']
+let trainView=0
+function trainCameraPose(){return trainView===2?trainPose(engineDistance()-16):enginePose()}
+function passengerInterior(){
+ // Window facing the inside of the rail loop, with a recessed rubber seal.
+ box(0x188598,0,2, -1.62,7.8,1.1,.17)
+ box(cream,0,3.82,-1.62,7.8,.38,.17)
+ for(const sign of [-1,1]){
+  box(cream,sign*1.19,3.09,-1.62,.27,1.25,.18)
+  box(navy,sign*1.055,3.09,-1.58,.055,1.15,.12)
+  box(navy,0,3.09+sign*.54,-1.58,2.13,.055,.12)
+  box(0x188598,sign*.98,2.36,-1.15,.26,.58,.72)
+  box(cream,sign*.98,2.67,-1.15,.25,.07,.72)
+ }
+ box(cream,0,2.51,-1.49,2.17,.08,.34)
+ box(lemon,0,2.42,-1.34,2.17,.048,.05)
+}
+function engineDistance(){return firstRail+(now-35)*railSpeed-railWidth-4}
+function enginePose(){return trainPose(engineDistance())}
+function trainLabel(){
+ const text='Train · '+trainViews[trainView]+' · '+Math.round(railSpeed*2.236936)+' MPH'
+ const next='V → '+trainViews[(trainView+1)%trainViews.length]
+ if($('trainSwitch').textContent!==next)$('trainSwitch').textContent=next
+ if($('info').textContent!==text)$('info').textContent=text
+}
+function cabInterior(){
+ box(navy,3.68,2.29,0,.86,.65,3.36)
+ box(0xff6337,3.26,2.46,0,.12,.09,3.36)
+ box(ink,3.39,2.69,0,.22,.32,.76)
+ box(0x59dfdf,3.26,2.69,0,.045,.21,.62)
+ for(const s of [-1,1]){
+  box(cream,3.85,3.22,1.49*s,.24,1.51,.19)
+  disc(white,3.34,2.68,.62*s,.32,.15,0,PI/2)
+  disc(navy,3.25,2.68,.62*s,.24,.055,0,PI/2)
+  box(lemon,3.21,2.72,.625*s,.024,.14,.035,.0,s*.55)
+  for(let k=0;k<3;k++)disc([red,lemon,mint][k],3.36,2.65,s*(.96+.14*k),.1,.08)
+ }
+ box(0xff6337,3.78,4.07,0,.57,.22,3.47)
+}
+let railIndex=2,bellAudio,lastChime=-1
+function enableBell(){
+ const Audio=window.AudioContext||window.webkitAudioContext
+ if(!Audio)return
+ bellAudio??=new Audio()
+ if(bellAudio.state==='suspended'||bellAudio.state==='interrupted')bellAudio.resume().catch(()=>{})
+}
+addEventListener('pointerdown',enableBell,true)
+addEventListener('keydown',enableBell,true)
+function railStatus(){
+ const p=railPhase(railSites[railIndex],now)
+ const state=p<passTime?'Train passing':p<passTime+5?'Gates up in '+Math.ceil(passTime+5-p)+'s':p<passTime+7?'Gates opening':(p>=warningStart?'Warning · ':'')+'Train in '+Math.ceil(railPeriod-p)+'s'
+ const text='Rail crossing '+(railIndex+1)+' · '+state
+ if($('info').textContent!==text)$('info').textContent=text
+}
+function ringBell(x,z){
+ if(paused||!bellAudio||bellAudio.state!=='running'||document.hidden)return
+ // CCTV monitors only its own gates. Elsewhere mix the nearest active bell.
+ const range=mode===10?100:80
+ let dist=range
+ for(const site of railSites){
+  if(mode===9&&site!==railSites[railIndex])continue
+  const phase=railPhase(site,now)
+  if(phase<passTime+5||phase>=warningStart)
+   dist=Math.min(dist,Math.hypot(site[0]-x,site[1]-z))
+ }
+ if(dist>=range)return
+ const volume=Math.min(1,(range-dist)/(range-24))
+ const beat=Math.floor(now*1.65)
+ if(beat===lastChime)return
+ lastChime=beat
+ const t=bellAudio.currentTime
+ for(const [hz,level] of [[780,.21],[1228,.13],[1845,.08],[2740,.045]]){
+  const tone=bellAudio.createOscillator(),gain=bellAudio.createGain()
+  tone.frequency.value=hz
+  gain.gain.setValueAtTime(.0001,t)
+  gain.gain.exponentialRampToValueAtTime(level*volume,t+.006)
+  gain.gain.exponentialRampToValueAtTime(level*volume*.18,t+.28)
+  gain.gain.exponentialRampToValueAtTime(.0001,t+.72)
+  tone.connect(gain).connect(bellAudio.destination)
+  tone.start(t);tone.stop(t+.73)
+ }
+}
+function drawRail(x,z,rx,rz){
+ for(const site of railSites){
+  const a=near(site[0],x),trackZ=near(site[1],z),p=railPhase(site,now)
+  if(Math.abs(a-x)>rx+36||Math.abs(trackZ-z)>rz+36)continue
+  const coast=site[0]===-299,level=coast?coastGrade:0
+  base(a,level,trackZ,site[3])
+  const warning=p>=warningStart||p<passTime+5
+  const raised=p>=warningStart?1-smooth(clamp((p-warningStart-2)/4,0,1)):smooth(clamp((p-passTime-5)/2,0,1))
+  const angle=raised*1.49
+  for(const s of [-1,1]){
+   base(a,level,trackZ,site[3]+(s===1?0:PI))
+   box(navy,9.93,1.15,4,1,1.94,.87)
+   disc(cream,9.93,2.74,4,.27,5.3)
+   for(const r of [-1,1]){
+    box(white,9.93,4.95,4,2.89,.38,.2,0,0,r*.61)
+    disc(ink,9.93+r*.53,3.55,4,.98,.49,PI/2)
+    const on=warning&&((p*3%2<1)===(r>0))
+    for(const f of [-1,1])disc(on?0xff2020:0x572431,9.93+r*.53,3.55,4+f*.27,.69,.1,PI/2)
+   }
+   for(let i=0;i<14;i++){
+    const d=(i+.5)*.69
+    box(i%2?white:red,9.93-d*Math.cos(angle),1.4+d*Math.sin(angle),4.52,.71,.27,.28,0,0,-angle)
+   }
+  }
+ }
+ const nose=engineDistance()+4
+ for(let j=0;j<6;j++){
+  const pose=trainPose(nose-4-8*j),cx=near(pose.x,x),cz=near(pose.z,z)
+  if(Math.abs(cx-x)>rx+6||Math.abs(cz-z)>rz+6)continue
+  const firstBox=parts[0].length,firstDisc=parts[1].length
+  base(cx,pose.y,cz,pose.yaw)
+  if(j===2&&mode===10&&trainView===2)passengerInterior()
+  else if(!j&&mode===10&&trainView===1)cabInterior()
+  else {
+  const paint=j?0x188598:0xff6337
+  box(ink,0,1,0,8.1,.46,2.88)
+  box(paint,0,1.88,0,7.78,1.46,3.35)
+  box(cream,0,3.07,0,7.74,1.62,3.31)
+  box(paint,0,4,0,7.88,.33,3.52)
+  for(const s of [-1,1]){
+   box(lemon,0,2.32,s*1.68,7.76,.2,.07)
+   for(let k=-2;k<=2;k++){
+    box(glass,k*1.43,3.11,s*1.666,1.17,1.02,.09)
+    box(0x7ed7ef,k*1.43,3.46,s*1.722,1.04,.15,.03)
+   }
+   for(let k of [-2.9,-1.83,1.83,2.9]){
+    disc(ink,k,.76,s*1.25,1.14,.54,PI/2)
+    disc(0xa5b3c6,k,.76,s*1.54,.56,.08,PI/2)
+   }
+   for(let k=-3;k<=3;k++)disc(paint,k,4.24,s*.91,.6,.18)
+   if(!j){
+    box(glass,3.9,3.09,s*.79,.12,1.17,1.4)
+    disc(white,3.93,1.88,s*1.13,.5,.16,0,PI/2)
+   }
+   if(j===5)disc(red,-3.93,1.88,s*1.13,.5,.16,0,PI/2)
+  }
+  }
+  if(pose.pitch){
+   const dx=Math.cos(pose.yaw),dz=Math.sin(pose.yaw)
+   for(let k=0;k<2;k++){
+    const data=parts[k]
+    for(let i=k?firstDisc:firstBox;i<data.length;i+=12){
+     const along=(data[i]-cx)*dx+(data[i+2]-cz)*dz
+     data[i+1]+=along*Math.tan(pose.pitch)
+     data[i+11]+=pose.pitch
+    }
+   }
+  }
+ }
+ base()
+}
+
+const railLinks=[]
+for(let i=0;i<railSites.length;i++){
+ const start=railSites[i][2]+20,end=(railSites[i+1]?.[2]??circuit+railSites[0][2])-20
+ const n=Math.ceil(end-start)
+ for(let j=0;j<n;j++)railLinks.push(trainPose(start+(j+.5)*(end-start)/n))
+}
+
+
+// Pine Ridge is at the same elevation as the two coast road crossings.
+function pineRidge(){
+ const offset=coastGrade-6.5
+ base(0,offset,0)
+ for(const z of [-96,-32]){
+  for(let x=-380;x<=-318;x+=15)box(0x566982,x,5.35,z,2.3,1.8,4)
+  for(const s of [-1,1])for(let x=-385;x< -311;x+=6){
+   box(navy,x,7.5,z+s*2.64,.22,1.74,.22)
+   box(orange,x+3,8.29,z+s*2.64,6.1,.22,.18)
+  }
+ }
+ // Terraced cliffs, with a clear corridor for both tracks.
+ for(let i=0;i<3;i++){
+  box([0x526e84,0x7e9293,0x9ba583][i],-484,i*2.6-.15,-66,210-i*6,2.8,160-i*7)
+ }
+ box(0x79bc66,-484,6.39,-66,196,.2,144)
+ // The south wall opens into a lakeside gallery with stone arches.
+ for(let i=0;i<6;i++){
+  box(i<3?0x687d83:0x53975b,-467,7.8+i*2.45,-110,110-i*8,2.6,15-i)
+  box(i<3?0x69818a:0x549451,-467,19.5+i*1.6,-99,94-i*9,1.8,26-i*2)
+ }
+ disc(0x41bbaa,-464,6.53,-64,47,.08)
+ disc(0x2889c0,-464,6.6,-64,43,.09)
+ for(let i=0;i<12;i++)box(0x92e1ea,-479+i*2.7,6.67,-63+Math.sin(i*5)*10,2,.03,.33)
+ box(0x253449,-467,12,-103,100,12,1)
+ box(0x253449,-467,18.35,-96,101,.8,15)
+ box(0x78818d,-467,7,-89,100,1.25,.9)
+ for(const s of [-1,1]){
+  box(orange,-467,7.82,-96+s*6.32,100,.18,.18)
+  box(0xffe6a3,-467,16.7,-96+s*4,100,.14,.34)
+  for(const x of [-510,-424])box(0x334358,x,12,-96+s*7,14,12,1)
+ }
+ for(let x=-517;x<=-417;x+=10){
+  const trim=x===-517||x===-417?cream:0x59697d
+  for(const s of [-1,1]){
+   box(trim,x,12,-96+s*6.25,1.1,11.8,1)
+   box(0xffdf73,x,10,-96+s*5.7,.62,1.42,.17)
+   box(trim,x,16.1,-96+s*4.95,1.1,4.35,1,0,-s*.76)
+  }
+  box(trim,x,17.77,-96,1.1,.8,13)
+  box(cream,x,17.2,-96,.9,.32,3)
+ }
+ base(-484,coastGrade,-66)
+ for(let i=0;i<165;i++){
+  const x=89*Math.sin(i*23.71),z=67*Math.cos(i*13.38)
+  if(Math.abs(z-34)<6||Math.abs(z+30)<7||Math.abs(x+60)<7)continue
+  if(Math.hypot(x-20,z-2)<25)continue
+  if(x> -41&&x<76&&Math.abs(z+30)<23)continue
+  tree(x,z)
+ }
+ for(let j=0;j<9;j++){
+  base(-491+j*6,28.4+offset,-96)
+  tree(0,j%2?3:-3)
+ }
+ base()
+}
+pineRidge()
+const ridge=parts.map(staticBatch)
+parts=[[],[]]
+
+// Bake fixed track and crossing surfaces into spatial tiles for the backdrop.
+const trackTiles=[]
+{
+ const cells=new Map()
+ function trackCell(x,z){
+  const i=Math.floor(x/96),j=Math.floor(z/96),key=i+','+j
+  if(!cells.has(key))cells.set(key,{x:i*96+48,z:j*96+48,data:[[],[]]})
+  parts=cells.get(key).data
+ }
+ for(const site of railSites){
+  const coast=site[0]===-299
+  trackCell(site[0],site[1])
+  base(site[0],coast?coastGrade:0,site[1],site[3])
+  for(const s of [-1,1]){
+   box(0x696879,15.4*s,.235,0,9.2,.09,4.5)
+   for(let i=11;i<20;i++)box(0x785849,(i+.5)*s,.31,0,.39,.14,3.2)
+   box(navy,0,.08,s*1.03,40,.11,.32)
+   box(0xc7d1d6,0,.157,s*1.03,40,.08,.16)
+   for(const side of [-1,1])box(0xc7d1d6,side*15.5,.4,s*1.03,9,.12,.16)
+   box(white,s*4.8,.07,s*5,9.4,.035,.26)
+  }
+  if(coast)box(0x475870,Math.cos(site[3])>0?-15.5:15.5,-.29,0,10,.61,5.6)
+ }
+ for(const piece of railLinks){
+  trackCell(piece.x,piece.z)
+  base(piece.x,piece.y,piece.z,piece.yaw)
+  if(piece.x< -276){
+   const slope=Math.atan2(railHeight(piece.x+.5*Math.cos(piece.yaw))-railHeight(piece.x-.5*Math.cos(piece.yaw)),1)
+   box(0x475870,0,-.21,0,1.28,.82,5.6,0,0,slope)
+   box(0x785849,0,.31,0,.4,.16,3.2,0,0,slope)
+   for(const s of [-1,1]){
+    box(0xc7d1d6,0,.4,s*1.03,1.23,.13,.16,0,0,slope)
+    if(piece.x> -388)box(cream,0,.51,s*2.62,1.26,.65,.26,0,0,slope)
+   }
+   continue
+  }
+  box(0x696879,0,.235,0,1.2,.09,4.5)
+  box(0x785849,0,.31,0,.39,.14,3.2)
+  for(const s of [-1,1])box(0xc7d1d6,0,.4,s*1.03,1.17,.12,.16)
+ }
+ for(const {x,z,data} of cells.values())trackTiles.push({x,z,draw:batch(data[0],0,mapShapes[0])})
+ parts=[[],[]]
+ base()
+}
+
+// North-up map, drawn from the same road and ramp coordinates as the simulation.
+const gps=$('gps'),screenMap=$('gpsMap'),mapPen=screenMap.getContext('2d')
+const atlas=document.createElement('canvas')
+atlas.width=2560;atlas.height=1680
+const pen=atlas.getContext('2d')
+pen.setTransform(2,0,0,2,1280,840)
+pen.lineJoin=pen.lineCap='round'
+function mapLine(points,color,width){
+ pen.beginPath()
+ for(const p of points)pen.lineTo(p.x,p.z)
+ pen.strokeStyle=color;pen.lineWidth=width;pen.stroke()
+}
+pen.fillStyle='#172f40';pen.fillRect(-640,-420,1280,840)
+pen.fillStyle='#213948';pen.fillRect(-306,-244,612,488)
+pen.fillStyle='#224b46';pen.fillRect(303,-65,218,132);pen.fillRect(-300,-63,108,128)
+pen.fillStyle='#176280';pen.beginPath();pen.ellipse(423,1,59,17,0,0,2*PI);pen.fill()
+for(const l of lanes)if(l.link)mapLine(l.link.points,'#64798b',5)
+for(const n of nodes){
+ for(const [dx,dz] of [[64,0],[0,64]])if(network.has(keyAt(n.x+dx,n.z+dz)))mapLine([n,{x:n.x+dx,z:n.z+dz}],'#667e92',9)
+ if(n.round){pen.beginPath();pen.arc(n.x,n.z,7,0,PI*2);pen.fillStyle='#224b46';pen.fill();pen.strokeStyle='#9bb4bf';pen.lineWidth=4;pen.stroke()}
+}
+for(const r of allRamps)mapLine(r.points,'#8195a5',5)
+for(const side of [-6,6]){
+ const road=[]
+ for(let i=0;i<=750;i++)road.push(beltPoint(i*beltLength(side)/750,side))
+ mapLine(road,'#9aa9b0',9)
+}
+const mapLabels=[[-226,35,'WEST COTTAGES'],[0,-21,'DOWNTOWN'],[415,11,'LAKESIDE'],[-421,-58,'PINE RIDGE'],[0,-346,'BELTWAY']]
+let gpsFolded=false,gpsWide=false,lastGPS=-1,gpsCar=null
+function nextRoad(v){
+ const b=v.belt
+ let tip='',distance=0,icon='↑',points=[{x:v.x,z:v.z}]
+ const append=(road,start=0,x=0,z=0,end=Infinity)=>{
+  for(const p of road.points)if(p.s>start&&p.s<=end)points.push({x:p.x+x,z:p.z+z})
+ }
+ const linkEnd=l=>{
+  if(wantsRamp(v)&&l.entrance)return 19
+  if(v.goal==='lake'&&l.link.harborRoute)return l.link.points.find(p=>p.x>=355)?.s??Infinity
+  if(v.goal==='country'&&routeTarget(l,'country'))return 0
+  return Infinity
+ }
+ let lane=v.lane,after=false
+ if(b){
+  const r=b.ramp
+  if(r){
+   append(r,b.d);distance=r.length-b.d
+   tip=r.on?'Merge onto highway':'Follow exit ramp';icon=r.on?'↖':'↗'
+   if(!r.on){lane=r.dest;after=true}
+  }else{
+   const order=b.order,dir=Math.sign(b.r)
+   const dest=order?.ramp||b.exit
+   const off=order?Math.max(0,(order.due-now)*freewaySpeed):dest?Math.max(0,b.leave-b.mapS):Infinity
+   const r=b.mapLane,start=b.mapS
+   const span=dest?dir*wrappedGap(dest.s-laneDistance(start,r,dir*outerLane),beltLength(dir*outerLane)):Infinity
+   const dist=span<0?span+beltLength(dir*outerLane):span
+   for(let s=5;s<Math.min(dist,3400);s+=5){
+    const p=beltPoint(start+dir*s,r)
+    if(order){
+     const dt=now+s/freewaySpeed-order.start
+     const shift=(dir*outerLane-r)*(order.duration?laneShift(dt,order.duration):1)
+     p.x+=Math.cos(p.yaw)*shift;p.z+=Math.sin(p.yaw)*shift
+    }
+    points.push(p)
+   }
+   if(dest){append(dest);lane=dest.dest;after=true}
+   tip=b.retry?'Waiting for a gap':order&&now<order.start+order.duration?'Move to exit lane':off<Infinity?'Take highway exit':'Continue on highway'
+   icon=dest?'↗':'↑';distance=off
+  }
+  if(!after)return {points,tip,icon,distance}
+  if(v.goal==='exit')return {points,tip,icon,distance}
+  points.push({x:lane.node.x,z:lane.node.z})
+  lane=exitLane(lane,0)
+  if(lane.link)append(lane.link,0,0,0,linkEnd(lane))
+ }else if(v.path){
+  append(v.path,v.s,lane.node.x,lane.node.z)
+  lane=v.out;distance=v.path.length-v.s+(lane.link?.length??block)
+  tip=v.shiftLane?'Change lanes':v.dir<0?'Turn left':v.dir?'Turn right':'Continue straight'
+  icon=v.left?'↰':v.turn?'↱':'↑'
+  if(lane.link)append(lane.link,0,0,0,linkEnd(lane))
+ }else{
+  distance=Math.max(0,-v.s)
+  if(lane.link&&!v.fromRamp)append(lane.link,lane.link.length+v.s,0,0,linkEnd(lane))
+ }
+ const goal=v.goal,table=goal&&routeTable(goal)
+ for(let j=0;j<40;j++){
+  const step=table?.get(lane)
+  const current=!j&&!after&&!v.path
+  if(step&&!step.out&&!(current&&v.fromRamp)){
+   if(lane.entrance&&wantsRamp(v)&&!(current&&lane.link.length+v.s>19.25)){
+    append(lane.entrance)
+    if(!tip){tip='Take entrance ramp';icon='↗';distance=Math.max(0,distance-lane.link.length+19)}
+    break
+   }
+   if(!wantsRamp(v)){
+    if(goal==='rail'){const [x,z]=lane.rail;points.push({x,z})}
+    else if(goal!=='lake'&&goal!=='country')points.push(lane.node)
+    if(goal==='lake'&&!tip)distance=Math.max(0,distance-lane.link.length+linkEnd(lane))
+    if(!tip){tip='Approaching '+destinations[goal];if(goal==='rail')distance=Math.max(0,distance-16)}
+    break
+   }
+  }
+  if(!current&&!step){
+   if(!tip)tip='Continue straight'
+   break
+  }
+  const dir=current?v.dir:step.dir,shift=current?v.shiftLane:step.shift
+  const path=current?plannedPath(v):step.path||(shift?shiftPaths[2*lane.h+lane.track]:pathFor(lane,dir))
+  const out=current?plannedOut(v):step.out
+  if(!tip){
+   const left=shift?lane.track:dir<0
+   tip=shift?'Keep '+(left?'left':'right'):dir?('Turn '+(left?'left':'right')):'Continue straight'
+   if(lane.node.round)tip=dir<0?'Third exit':dir?'First exit':'Second exit'
+   icon=lane.node.round?'↻':left?'↰':dir||shift?'↱':'↑'
+  }
+  points.push({x:lane.node.x+path.points[0].x,z:lane.node.z+path.points[0].z})
+  append(path,0,lane.node.x,lane.node.z)
+  if(out.link)append(out.link,0,0,0,linkEnd(out))
+  if(!table){if(!out.link)points.push(out.node);break}
+  lane=out
+ }
+ return {points,tip,icon,distance}
+}
+function showGPS(force=false){
+ gps.hidden=mode<1||mode>4
+ if(gps.hidden)return
+ const v=cars[selected]
+ if(gpsCar!==v){gpsCar=v;force=true;$('places').hidden=true;gpsWide=false}
+ if(!force&&now>=lastGPS&&now-lastGPS<.065)return
+ lastGPS=now
+ $('gpsPane').hidden=gpsFolded;$('showGPS').hidden=!gpsFolded
+ if(gpsFolded)return
+ const {points,tip,icon,distance}=nextRoad(v)
+ $('gpsIcon').textContent=icon
+ $('gpsTip').textContent=tip
+ $('gpsDist').textContent=Number.isFinite(distance)?(distance>999?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m'):''
+ $('gpsGoal').textContent=v.goal?destinations[v.goal]:v.reached?'Reached · '+destinations[v.reached]:'Choose destination'
+ const c=mapPen,k=gpsWide?.212:.96
+ const cx=gpsWide?0:v.x+Math.sin(v.yaw)*26,cz=gpsWide?0:v.z-Math.cos(v.yaw)*26
+ const X=x=>144+(x-cx)*k,Y=z=>84+(z-cz)*k
+ c.setTransform(2,0,0,2,0,0);c.fillStyle='#172f40';c.fillRect(0,0,288,168)
+ c.drawImage(atlas,X(-640),Y(-420),1280*k,840*k)
+ c.textAlign='center';c.font='bold 9px system-ui';c.fillStyle='#d6e5ed'
+ for(const [x,z,name] of mapLabels)c.fillText(name,X(x),Y(z))
+ c.beginPath();c.lineJoin=c.lineCap='round'
+ for(const p of points)c.lineTo(X(p.x),Y(p.z))
+ c.strokeStyle='#0a3956';c.lineWidth=7;c.stroke();c.strokeStyle='#39deff';c.lineWidth=4;c.stroke()
+ if(v.goal){const end=points.at(-1);c.beginPath();c.arc(X(end.x),Y(end.z),5,0,PI*2);c.fillStyle='#ffca40';c.fill()}
+ c.save();c.translate(X(v.x),Y(v.z));c.rotate(v.yaw)
+ c.beginPath();c.moveTo(0,-11);c.lineTo(8,9);c.lineTo(0,6);c.lineTo(-8,9);c.closePath()
+ c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.fillStyle='#1675ed';c.fill();c.restore()
+ c.fillStyle='#fff';c.fillText('N',272,17)
+}
+function toggleGPS(){gpsFolded=!gpsFolded;showGPS(true)}
+$('showGPS').onclick=$('hideGPS').onclick=toggleGPS
+$('gpsZoom').onclick=()=>{gpsWide=!gpsWide;showGPS(true)}
+$('gpsGoal').onclick=()=>{
+ const menu=$('places')
+ menu.hidden=!menu.hidden
+ for(const btn of menu.children){
+  const v=cars[selected]
+  btn.disabled=btn.value==='merge'&&v.belt&&!v.belt.ramp
+  btn.setAttribute('aria-pressed',btn.value===(v.goal||''))
+ }
+}
+for(const [key,label] of Object.entries({...destinations,'':'Free roam'})){
+ const btn=document.createElement('button')
+ btn.value=key;btn.textContent=label
+ btn.onclick=()=>{setDestination(cars[selected],key,now);$('places').hidden=true;showGPS(true)}
+ $('places').append(btn)
+}
+
+const nav=document.querySelector('nav')
+labels.forEach((s,i)=>{let b=document.createElement('button');b.innerHTML='<kbd>'+(i===10?'−':(i+1)%10)+'</kbd>'+s;b.onclick=()=>change(i);nav.append(b)})
+const clockStart=Date.now()
+const pad2=n=>String(n).padStart(2,'0')
+let lastSecond=-1
+function cameraStamp(){
+ const second=Math.floor(now)
+ if(second!==lastSecond){
+  lastSecond=second
+  const d=new Date(clockStart+second*1000)
+  $('stampTime').textContent=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'  '+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds())
+ }
+ if(mode===4){
+  const speed=String(Math.round(cars[selected].speed*2.236936)).padStart(2,'0')+' MPH'
+  if($('stampSpeed').textContent!==speed)$('stampSpeed').textContent=speed
+ }
+}
+function highwayLabel(){
+ const v=cars[selected],b=v.belt
+ const hint=b.retry?' · Waiting for gap':b.order?' · '+(now<b.order.start?(b.order.offset<0?'Easing off':b.order.offset>0?'Accelerating':'Waiting for gap'):now-b.order.start<b.order.duration?'Changing lanes':'In exit lane')+' · '+Math.max(0,Math.ceil((b.order.due-now)*freewaySpeed))+' m':b.requested?' · Exit requested':b.ramp&&!b.ramp.on?'':' · E Next exit'
+ const text=(b.ramp?(b.ramp.on?'On-ramp':'Exit ramp'):'Beltway')+' · '+vehicleNames[v.model]+' '+(v.id+1)+' · '+Math.round(v.speed*2.236936)+' MPH'+hint
+ if($('info').textContent!==text)$('info').textContent=text
+}
+function update(){
+ showGPS(true)
+ const show=(mode>=4&&mode<=6)||mode===9||mode===11
+ $('brand').hidden=show
+ $('stamp').hidden=!show
+ if(show){
+  $('cameraID').textContent=mode===11?'DOORBELL '+pad2(doorIndex+1):mode===9?'RAIL CAM '+pad2(railIndex+1):mode===4?'DASH '+String(selected+1).padStart(3,'0'):mode===5?'CAM '+pad2(light+1):'CAM '+pad2(lights.length+circle+1)
+  $('stampSpeed').hidden=mode!==4
+  cameraStamp()
+ }
+ Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(mode===j)))
+ $('zoom').textContent=Math.round(scales[mode]*100)+'%'
+ $('trainSwitch').hidden=mode!==10
+ $('prev').hidden=$('next').hidden=!mode||mode===10
+ if(mode>0&&mode<5&&cars[selected].belt)highwayLabel()
+ else if(mode===11)$('info').textContent=doors[doorIndex].street+' · Front door '+(doorIndex+1)+' · Esc to return'
+ else if(mode===10)trainLabel()
+ else if(mode===9)railStatus()
+ else if(mode===8)bikeLabel()
+ else if(mode===7)walkLabel()
+ else $('info').innerHTML=mode===0?'B · Highway &nbsp; M · City &nbsp; H · Cottages &nbsp; C · Lakeside &nbsp; WASD · Move &nbsp; ↑ ↓ · Zoom &nbsp; Click a car or house':mode===6?'Roundabout '+(circle+1)+' / '+circles.length:mode===5?'Traffic light '+(light+1)+' / '+lights.length:'<i style="background:#'+cars[selected].c.toString(16).padStart(6,'0')+'"></i> '+vehicleNames[cars[selected].model]+' '+(selected+1)+' / '+cars.length
+ canvas.style.cursor=mode?'default':'grab'
+ $('pause').textContent=paused?'▶':'❚❚'
+}
+function change(m){
+ if(m>=5&&m<10&&mode!==m){
+ const source=mode===11?doors[doorIndex]:mode===10?trainCameraPose():mode===9?{x:railSites[railIndex][0],z:railSites[railIndex][1]}:mode===8?bikePosition(bikes[bikeIndex]):mode===7?walkers[walkerIndex]:mode===5?{x:lights[light][0],z:lights[light][1]}:mode===6?{x:circles[circle][0],z:circles[circle][1]}:mode?cars[selected]:{x:px,z:pz}
+ let {x,z}=source
+ const dist=([a,b])=>Math.hypot(near(a,x)-x,near(b,z)-z)
+ const locations=m===9?railSites:m===8?bikes.map(b=>{const {x,z}=bikePosition(b);return [x,z]}):m===7?walkers.map(w=>[w.x,w.z]):m===6?circles:lights
+ const nearest=locations.reduce((a,p,i)=>dist(p)<dist(locations[a])?i:a,0)
+ if(m===9)railIndex=nearest;else if(m===8)bikeIndex=nearest;else if(m===7)walkerIndex=nearest;else if(m===6)circle=nearest;else light=nearest
+ }
+ mode=m;update()
+}
+function step(d){
+ if(mode===10)return
+ if(mode===11)doorIndex=(doorIndex+d+doors.length)%doors.length
+ else if(mode===9)railIndex=(railIndex+d+railSites.length)%railSites.length
+ else if(mode===8)bikeIndex=(bikeIndex+d+bikes.length)%bikes.length
+ else if(mode===7)walkerIndex=(walkerIndex+d+walkers.length)%walkers.length
+ else if(mode===6)circle=(circle+d+circles.length)%circles.length
+ else if(mode===5)light=(light+d+lights.length)%lights.length
+ else if(mode)selected=(selected+d+cars.length)%cars.length
+ update()
+}
+function zoom(d){scales[mode]=clamp(scales[mode]*Math.exp(d),mode===0?Math.min(139,177*innerHeight/innerWidth)/overviewHeight():.72,mode===0?12:mode===3?3:1.8);update()}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1)
+$('out').onclick=()=>zoom(-.2);$('in').onclick=()=>zoom(.2)
+$('pause').onclick=()=>{paused=!paused;update()}
+$('hint').onclick=()=>{$('help').hidden=!$('help').hidden}
+$('reset').onclick=()=>{scales[mode]=1;if(!mode)px=pz=0;update()}
+function cycleTrain(){
+ if(mode!==10)return
+ trainView=(trainView+1)%trainViews.length
+ change(10)
+}
+$('trainSwitch').onclick=cycleTrain
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+ if((e.code==='KeyE'||e.key.toLowerCase()==='e')&&mode>=1&&mode<=4&&cars[selected].belt){
+  e.preventDefault()
+  if(!e.repeat){requestExit(cars[selected],now);highwayLabel()}
+  return
+ }
+ if(mode!==10)return
+ if(e.code!=='KeyV'&&e.key.toLowerCase()!=='v')return
+ e.preventDefault()
+ if(e.repeat)return
+ cycleTrain()
+},true)
+onkeydown=e=>{
+ if(e.defaultPrevented)return
+ if(e.ctrlKey||e.metaKey||e.altKey)return
+ let k=e.key.toLowerCase()
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()
+ keys.add(k)
+ if(e.repeat)return
+
+ if(k==='n'&&mode>=1&&mode<=4)toggleGPS()
+ if(k==='e'&&mode===8){bikeEye=!bikeEye;update()}
+ if(k==='e'&&mode===7){eyeLevel=!eyeLevel;update()}
+ if(k==='f'){ $('timing').hidden=!$('timing').hidden; resetMeter() }
+ if(k==='m')overview()
+ if(k==='b'){
+  selected=cars.findIndex(v=>v.belt?.r===2.8&&!v.belt.order&&v.x< -355&&v.x> -423&&v.z< -309)
+  if(selected<0)selected=cars.findIndex(v=>v.belt&&!v.belt.ramp&&!v.belt.order&&Math.abs(v.belt.r)<7)
+  scales[3]=1;change(3)
+ }
+ if(k==='h'||k==='c'){px=k==='h'?-224:433;pz=k==='h'?32:0;scales[0]=k==='h'?1.35:Math.min(139,177*innerHeight/innerWidth)/Math.max(210,220*innerHeight/innerWidth);change(0)}
+ if(k==='-'||e.code==='NumpadSubtract')change(10)
+ if(k==='0')change(9)
+ if(/^[1-9]$/.test(k))change(+k-1)
+ if(k==='arrowleft'||k==='arrowright')step(k==='arrowleft'?-1:1)
+ if(k===' ')$('pause').click()
+ if(k==='r')$('reset').click()
+ if(k==='?')$('hint').click()
+ if(k==='escape'){change(0);$('help').hidden=true}
+}
+onkeyup=e=>keys.delete(e.key.toLowerCase());onblur=()=>keys.clear()
+canvas.onwheel=e=>{e.preventDefault();zoom(clamp(-e.deltaY*.002,-.35,.35))}
+const overviewHeight=()=>Math.min(2550,Math.max(730,1200*innerHeight/innerWidth))
+function startPan(){
+ if(height()>=overviewHeight()-.1){
+  scales[0]=1
+  update()
+ }
+}
+function overview(){
+ px=0;pz=0
+ scales[0]=Math.min(139,177*innerHeight/innerWidth)/overviewHeight()
+ change(0)
+}
+const height=()=>Math.min(overviewHeight(),Math.min(139,177*innerHeight/innerWidth)/scales[0])
+const units=()=>height()*2/(1.86*innerHeight)
+// Replay the displayed frame at the pressed pixel, with depth testing intact.
+// Static objects occlude vehicles. Moving pieces encode their instance index.
+const pickBuffer=gl.createFramebuffer(),pixel=new Uint8Array(4)
+gl.bindFramebuffer(gl.FRAMEBUFFER,pickBuffer)
+for(const [attachment,format] of [[gl.COLOR_ATTACHMENT0,gl.RGBA8],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]]){
+ const buffer=gl.createRenderbuffer()
+ gl.bindRenderbuffer(gl.RENDERBUFFER,buffer)
+ gl.renderbufferStorage(gl.RENDERBUFFER,format,1,1)
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,attachment,gl.RENDERBUFFER,buffer)
+}
+gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+let pickFrame=null
+function pickVehicle(e){
+ if(!pickFrame)return -1
+ const rect=canvas.getBoundingClientRect()
+ const x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width)
+ const y=canvas.height-1-Math.floor((e.clientY-rect.top)*canvas.height/rect.height)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,pickBuffer)
+ gl.viewport(-x,-y,canvas.width,canvas.height)
+ gl.disable(gl.DITHER)
+ gl.clearBufferfv(gl.COLOR,0,new Float32Array(4))
+ gl.clear(gl.DEPTH_BUFFER_BIT)
+ pickingHomes=true
+ pickFrame()
+ pickingHomes=false
+ gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+ gl.enable(gl.DITHER)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ gl.viewport(0,0,canvas.width,canvas.height)
+ const kind=pixel[3]-1,index=pixel[0]+256*pixel[1]+65536*pixel[2]
+ if(kind>=2){
+  const house=doorGroups[kind-2]?.find(h=>index>=h.start&&index<h.end)
+  if(house)return cars.length+house.id
+ }
+ if(kind===0||kind===1)for(const v of cars){
+  if(index>=v.pickStart[kind]&&index<v.pickEnd[kind])return v.id
+ }
+ return -1
+}
+canvas.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ canvas.setPointerCapture(e.pointerId)
+ drag={x:e.clientX,y:e.clientY,px,pz,hit:pickVehicle(e),mode,moved:false}
+}
+canvas.onpointermove=e=>{
+ if(!drag||!e.isPrimary)return
+ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=5)drag.moved=true
+ if(drag.moved&&!mode&&!drag.mode){
+  startPan()
+  px=mapLimit(drag.px-(e.clientX-drag.x)*units())
+  pz=mapLimit(drag.pz-(e.clientY-drag.y)*units())
+ }
+}
+canvas.onpointercancel=()=>drag=null
+canvas.onpointerup=e=>{
+ if(!drag||!e.isPrimary)return
+ const press=drag
+ drag=null
+ if(press.mode!==mode||press.moved||press.hit<0||Math.hypot(e.clientX-press.x,e.clientY-press.y)>=5)return
+ if(press.hit>=cars.length){
+  doorIndex=press.hit-cars.length
+  change(11)
+  return
+ }
+ selected=press.hit
+ change(mode>=1&&mode<=4?mode:2)
+}
+
+// Track the display cadence and spread small timing errors over later frames.
+// Keep the elapsed time in reserve so smoothing cannot slow the clock over time.
+let cadence=0,reserve=0
+function pacedStep(elapsed){
+ if(!cadence)cadence=clamp(elapsed,1/120,1/30)
+ // A single dropped frame is not a new refresh rate. Spread its debt
+ // across the following frames without a burst of catch-up simulation.
+ const span=Math.min(elapsed,.15)
+ cadence+=.10*(clamp(span,cadence*.6,cadence*1.5)-cadence)
+ const extra=Math.min(.15,reserve+span)
+ const step=Math.min(extra,cadence+clamp((extra-cadence)*.04,0,cadence*.09))
+ reserve=extra-step
+ return step
+}
+function resize(){
+ const ratio=Math.min(devicePixelRatio,1600/innerWidth,1100/innerHeight)
+ canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio);num('aspect',canvas.width/canvas.height)
+}
+let meterStart=0,meterFrames=0,meterMax=0,meterPauses=0,meterUpdate=0
+function resetMeter(){
+ meterStart=meterFrames=meterMax=meterPauses=meterUpdate=0
+}
+function frameTiming(ms,elapsed){
+ if(!meterStart){meterStart=ms;return}
+ meterFrames++
+ meterMax=Math.max(meterMax,elapsed*1000)
+ if(elapsed>.05)meterPauses++
+ if(ms-meterUpdate>500){
+  meterUpdate=ms
+  $('timing').textContent=Math.round(1000*meterFrames/(ms-meterStart))+' FPS · longest '+Math.round(meterMax)+' ms · '+meterPauses+' over 50 ms'
+ }
+}
+document.addEventListener('visibilitychange',()=>{last=performance.now();cadence=reserve=0;resetMeter()})
+onresize=resize;resize();overview()
+function animate(ms){
+ if(document.hidden){last=ms;requestAnimationFrame(animate);return}
+ const elapsed=Math.max(0,ms-last)/1000
+ last=ms
+ if(!$('timing').hidden)frameTiming(ms,elapsed)
+ const dt=pacedStep(elapsed)
+ if(!paused)now+=dt
+ advance(now)
+ showGPS()
+ if(mode>0&&mode<5){
+  if(cars[selected].belt)highwayLabel()
+  else if(!$('info').firstElementChild)update()
+ }
+ if((mode>=4&&mode<=6)||mode===9||mode===11)cameraStamp()
+ if(mode===10)trainLabel()
+ else if(mode===9)railStatus()
+ else if(mode===8)bikeLabel()
+ else if(mode===7)walkLabel()
+ if(mode===5){
+  let t=now%half
+  const direction=now%cycle<half?'N/S':'E/W'
+  const axis=now%cycle<half?0:1
+  const heads=[axis,axis+2].map(h=>laneSignal(now,h,...lights[light]))
+  const label=heads.map((state,i)=>{
+   const name=direction[2*i]
+   const color=state.dot===3?'#61ff99':state.dot===1?'#ffd346':'#ff7165'
+   return '<span style="color:'+color+'">'+name+' '+(state.arrow?'← ':'')+'●</span>'
+  }).join(' ')
+  const boundary=boundaries.find(v=>v>t)
+  const text='Light '+(light+1)+' · '+label+' · '+Math.ceil(boundary-t)+'s'
+  if(animate.lastLight!==text||!$('info').firstElementChild){$('info').innerHTML=text;animate.lastLight=text}
+ }
+ const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+ if(!mode){
+ if(axis('d','a')||axis('s','w'))startPan()
+ px=mapLimit(px+axis('d','a')*dt*height()*.76)
+ pz=mapLimit(pz+axis('s','w')*dt*height()*.76)
+ }
+ let dz=axis('arrowup','arrowdown')
+ if(dz)zoom(dt*dz*1.38)
+ if(!mode){
+  const limitX=Math.max(0,608-height()*innerWidth/innerHeight/1.86)
+  const limitZ=Math.max(0,388-height()/1.86)
+  px=clamp(px,-limitX,limitX);pz=clamp(pz,-limitZ,limitZ)
+ }
+ const o=cars[selected],f=1,follow=mode>0&&mode<5
+ let x=follow?o.x:mode===6?circles[circle][0]:mode===5?lights[light][0]:px,z=follow?position(o):mode===6?circles[circle][1]:mode===5?lights[light][1]:pz
+ const walker=walkers[walkerIndex]
+ if(mode===7){x=walker.x;z=walker.z}
+ if(mode===8){const rider=bikePosition(bikes[bikeIndex]);x=rider.x;z=rider.z}
+ const engine=mode===10?trainCameraPose():null
+ if(mode===11){x=doors[doorIndex].x;z=doors[doorIndex].z}
+ if(engine){x=engine.x;z=engine.z}
+ ringBell(mode===9?railSites[railIndex][0]:x,mode===9?railSites[railIndex][1]:z)
+ let eye,target,up=[0,1,0],power=1.86
+ if(mode===0||mode===3){
+ eye=[x,mode?19/scales[3]:Math.max(40,height()),z];target=[x,0,z];up=[0,0,mode?-f:-1]
+ }else if(mode===1){
+ eye=[x-.38*f,1.86+.006*Math.sin(now*8),z+.45*f];target=[x-.38*f,1.645,z-f];power=1.37
+ }else if(mode===2){
+ const closeUp=clamp((scales[2]-1)/.8,0,1)
+ if(o.semi){eye=[x,9,z+14];target=[x,1.6,z+3.2+3.1*closeUp]}
+ else {eye=[x,5.6,z+8.5*f];target=[x,1.25,z-3*f+3.7*closeUp]}power=1.71
+ }else if(mode===4){
+ eye=[x,1.9,z-1.13*f];target=[x,1.79,z-2.13*f];power=1.65
+ }else if(mode===11){
+  eye=[x,1.94,z];target=[x,.74,z+doors[doorIndex].dz*7];power=1.18
+ }else if(mode===10){
+  const dx=Math.cos(engine.yaw),dz=Math.sin(engine.yaw)
+  if(trainView===2){
+   const look=smooth(clamp(Math.min(-x-380,550+x)/30,0,1))*smooth(clamp((-z-60)/20,0,1))
+   eye=[x+dz*.81-dx*.35*look,engine.y+3.09,z-dx*.81-dz*.35*look]
+   target=[x+dz*9+dx*4*look,engine.y+2.65,z-dx*9+dz*4*look];power=1.23
+  }else if(trainView===1){
+   eye=[x+dx*2.55,engine.y+3.38+2.55*Math.tan(engine.pitch),z+dz*2.55]
+   target=[x+dx*12,engine.y+2.04+12*Math.tan(engine.pitch),z+dz*12];power=1.36
+  }else{
+   const behind=trainPose(engineDistance()-10)
+   const gallery=smooth(clamp(Math.min(-x-377,546+x)/25,0,1))*smooth(clamp((-z-60)/20,0,1))
+   eye=[behind.x+dz*3.7*gallery,behind.y+9.2-2.8*gallery,behind.z-dx*3.7*gallery]
+   target=[x+dx*2,engine.y+3.05+gallery,z+dz*2];power=1.48-.2*gallery
+  }
+ }else if(mode===9){
+  x=railSites[railIndex][0];z=railSites[railIndex][1]
+  const ang=railSites[railIndex][3],c=Math.cos(ang),s=Math.sin(ang)
+  eye=[x+9.1*c-17*s,13.5,z+17*c+9.1*s];target=[x,1.7,z];power=1.48
+ }else if(mode===8){
+  const b=bikes[bikeIndex],pos=bikePosition(b),dx=Math.sin(pos.yaw),dz=-Math.cos(pos.yaw)
+  x=pos.x;z=pos.z
+  if(bikeEye){
+   const y=2.03+.018*Math.sin(b.run*2.15)
+   eye=[x-dx*.2,y,z-dz*.2];target=[x+dx*7,y-1.56,z+dz*7];power=1.28
+  }else{
+   eye=[x-dx*5.3,3.48,z-dz*5.3];target=[x+dx*2.2,1.22,z+dz*2.2];power=1.55
+  }
+ }else if(mode===7){
+  const dx=Math.sin(walker.yaw),dz=-Math.cos(walker.yaw)
+  if(eyeLevel){
+   const y=walker.floor+1.78+(walker.stage==='crossing'?.026*Math.sin(walker.steps*2):0)
+   eye=[x,y,z];target=[x+dx*8,y-.55,z+dz*8];power=1.35
+  }else{
+   eye=[x-dx*4.4+dz*1.65,3.65,z-dz*4.4-dx*1.65];target=[x+dx*2.3,1.38,z+dz*2.3];power=1.52
+  }
+ }else if(mode===6){
+ eye=[x+9,33,z+19];target=[x,0,z];power=1.65
+ }else{
+ eye=[x+(light%2?10:-10),12,z+(light%4<2?18:-18)];target=[x,0,z];power=1.42
+ }
+ if(!mode)power*=Math.max(40,height())/height()
+ if(mode!==0&&mode!==3)power*=scales[mode]
+ if(follow&&o.belt){
+  const b=o.belt,r=b.ramp
+  const wide=r?smooth(clamp((r.on?b.d:r.length-b.d)/85,0,1)):1
+  const mix=(a,b)=>a+(b-a)*wide
+  if(mode===3)eye[1]=mix(eye[1],116/scales[3])
+  if(mode===2){
+   eye=[x,mix(eye[1],15),mix(eye[2],z+24)]
+   target=[x,mix(target[1],1),mix(target[2],z-24)]
+   power=mix(power,1.43*scales[2])
+  }
+ }
+ if(follow){
+  const external=o.belt&&(mode===2||mode===3)
+  const yaw=o.yaw-(external?o.laneYaw:0),lag=external?o.cameraLag:0
+  const cs=Math.cos(yaw),sn=Math.sin(yaw)
+  const rotate=([a,b,c])=>[x+cs*(a-x-lag)-sn*(c-z),b,z+sn*(a-x-lag)+cs*(c-z)]
+  eye=rotate(eye);target=rotate(target);up=[-sn*up[2],up[1],cs*up[2]]
+ }
+ if(follow&&(o.lane.hole||o.deck)){
+  const dip=roadDip(o),roll=dip*(o.lane.hole?.side||0)
+  if(mode===1||mode===4){
+   const mount=dip+(o.pitch||0)*(mode===1?-.45:1.13)
+   eye[1]+=mount
+   target[1]+=o.lane.hole?dip*1.28:mount+(o.pitch||0)*(mode===1?1.45:1)
+   up=[-Math.cos(o.yaw)*roll*.32,1,-Math.sin(o.yaw)*roll*.32]
+  }else if(mode===2){
+   if(o.deck){eye[1]+=o.deck;target[1]+=o.deck+(o.heave||0)*.65+(o.pitch||0)*1.6}
+   else target[1]+=dip*.65
+  }else if(mode===3){
+   eye[1]+=o.deck?o.deck+(o.heave||0)*1.7:dip*1.7
+  }
+ }
+ const forward=unit(plus(target,mul(eye,-1))),right=unit(cross(forward,up))
+ vec('eye',eye);vec('forward',forward);vec('right',right);vec('up',cross(right,forward));num('zoom',power)
+ vec('focus',[x,0,z])
+ parts=frameParts;parts[0].length=parts[1].length=0;base()
+ const overviewLOD=!mode&&eye[1]>=100
+ const moving=(overviewLOD?overviewStreams:streams)[streamIndex++%streams.length]
+ let rx=!mode?height()*canvas.width/canvas.height/1.86+12:mode===3?45:mode===5?86:76
+ let rz=!mode?height()/1.86+12:mode===3?40:mode===5?95:170
+ if(engine)rx=rz=155
+ if(follow&&o.belt)rx=rz=mode===3?Math.max(110,eye[1]*canvas.width/canvas.height/1.86+15):220
+ const streetView=mode>=7||follow&&mode!==3
+ const horizontalFov=canvas.width/(canvas.height*power)
+ const hidden=(dx,dz,margin)=>{
+  if(!streetView)return false
+  const depth=dx*forward[0]+dz*forward[2]
+  return depth< -margin||Math.abs(dx*right[0]+dz*right[2])>(Math.max(0,depth)+margin)*horizontalFov+margin
+ }
+ if(follow&&Math.abs(Math.sin(o.yaw))>.95)[rx,rz]=[rz,rx]
+ else if(follow&&Math.abs(Math.sin(o.yaw))>.25)rx=rz=Math.max(rx,rz)
+ drawRail(x,z,rx,rz)
+ roadWear(x,z,rx,rz)
+ drawBikes(x,z,rx,rz,hidden)
+ for(const v of cars){
+ v.pickStart??=[0,0];v.pickEnd??=[0,0]
+ v.pickEnd[0]=v.pickEnd[1]=0
+ let p=near(position(v),z),vx=near(v.x,x)
+ if(Math.abs(vx-x)>rx||Math.abs(p-z)>rz||hidden(vx-x,p-z,17))continue
+ v.pickStart[0]=parts[0].length/12;v.pickStart[1]=parts[1].length/12
+ let hero=follow&&o===v
+ if(overviewLOD||(!hero&&(vx-x)**2+(p-z)**2>90*90)){
+  mapVehicle(v,vx,p)
+  v.pickEnd[0]=parts[0].length/12;v.pickEnd[1]=parts[1].length/12
+  continue
+ }
+ car(vx,p,v.yaw,v.c,v.run,1,hero&&mode===4?0:v.model,hero&&mode===1,hero&&mode===1?wheelAngle(v):0,roadDip(v))
+ if(!(hero&&(mode===1||mode===4))){
+  const detail=Math.hypot(vx-eye[0],p-eye[2])<55
+  licensePlate(v,-1,.73,-2.37,detail)
+  if(v.semi)semiTrailer(v,vx,p,detail)
+  else licensePlate(v,1,.96,2.32,detail)
+ }
+ if(v.turn||v.exitSignal){
+  const s=v.left&&!v.exitSignal?-1:1,lamp=v.blink?0xff9b03:0x593123
+  box(ink,s*.94,.98,2.31,.42,.37,.095)
+  box(ink,s*.95,.81,-2.3,.36,.25,.095)
+  box(lamp,s*.94,.98,2.365,.34,.27,.09)
+  box(lamp,s*.95,.81,-2.36,.29,.18,.1)
+  box(lamp,s*1.365,1.47,-.81,.055,.13,.22)
+  if(v.blink)for(let end of [-1,1])box(0xffcf32,s*1.09,1.15,end*1.97,.14,.12,.44)
+ }
+ if(hero&&mode===1){
+  box(ink,-.37,1.68,-.445,.27,.106,.044)
+  for(let s of [-1,1]){
+   const lit=v.blink&&s===(v.left&&!v.exitSignal?-1:1)
+   arrowFace(-.37+s*.06,1.682,-.416,s,.093,lit?0x25ff73:0x344d50)
+  }
+ }
+ if(hero&&mode===4)for(let s of [-1,1]){
+ box(cream,s*.33,1.327,-1.55,.127,.018,1.08);disc(v.c,s*.76,1.357,-1.86,.245,.077)
+ }
+ if(v.springs)pitchBody(v,vx,p)
+ v.pickEnd[0]=parts[0].length/12;v.pickEnd[1]=parts[1].length/12
+ }
+ base()
+ for(const w of walkers){
+  const a=near(w.node.x,x),b=near(w.node.z,z)
+  if(Math.abs(a-x)>rx+14||Math.abs(b-z)>rz+14)continue
+  if(hidden(a-x,b-z,22))continue
+  if(!overviewLOD)walkSigns(w,a,b)
+  if(mode===7&&eyeLevel&&walker===w)continue
+  person(near(w.x,x),near(w.z,z),now,paints[(w.id+2)%8],w.yaw,w.floor,w.stage==='crossing'?w.steps:0)
+ }
+ for(let [a,b] of junctions){
+ a=near(a,x)
+ b=near(b,z)
+ if(Math.abs(a-x)>rx+25||Math.abs(b-z)>rz+42||hidden(a-x,b-z,65))continue
+ if(isCircle(a,b))roundabout(a,b)
+ else if(!overviewLOD){base();lamps(a,b)}
+ for(let side of [-1,1]){
+ if(b<192&&Math.abs(a-x)<51&&Math.abs(b-z)<93)for(let j=0;j<5;j++){
+ let phase=now*.06+j*.93+side
+ const ax=a+side*(10.1+(j%2)*2.35),az=b+32+((b===64||b===-192)?(j%2?10:-10)+4*Math.sin(phase):14*Math.sin(phase))
+ if(mode===7&&Math.hypot(ax-eye[0],az-eye[2])<3.8)continue
+ person(ax,az,now,paints[j],Math.cos(phase)>0?PI:0)
+ }
+ }
+ }
+ base()
+ if(overviewLOD)prepareBackdrop()
+ function drawFrame(pass,picking=false){
+ const cache=overviewLOD&&!picking&&cacheOK
+ const reuse=cache&&cachedX===x&&cachedZ===z&&cachedHeight===eye[1]
+ if(!picking){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,pass?fb:cache&&!reuse?backdrop:null);gl.bindTexture(gl.TEXTURE_2D,pass?null:maps)
+ gl.viewport(0,0,pass?1280:canvas.width,pass?1280:canvas.height)
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ }
+ num('pass',picking?-1:pass);num('shift',0);num('shiftX',0)
+ if(!reuse){
+ ground.forEach(draw=>draw(overviewLOD||pass))
+ for(const tile of trackTiles)if(Math.abs(tile.x-x)<rx+72&&Math.abs(tile.z-z)<rz+72)tile.draw()
+ for(const chunk of highwayTiles)if(Math.abs(chunk.x-x)<rx+130&&Math.abs(chunk.z-z)<rz+130)for(const draw of chunk.draw)draw()
+ if(x-rx< -300)ridge.forEach(draw=>draw(overviewLOD||pass))
+ if(x+rx>295&&Math.abs(z)<rz+104)harbor.forEach(draw=>draw(overviewLOD||pass))
+ if(x+rx>295)for(const block of outskirts)if(Math.abs(z-block.z)<rz+81)block.draw.forEach(draw=>draw(overviewLOD||pass))
+ if(!pass&&mode&&mode!==3)streets.forEach(draw=>draw())
+ for(let tile of tiles){
+ let tz=near(tile.z,z),tx=near(tile.x,x)
+ if(Math.abs(tx-x)>(pass?135:rx+48)||Math.abs(tz-z)>(pass?135:rz+48))continue
+ if(!pass&&hidden(tx-x,tz-z,64))continue
+ num('shift',tz-tile.z);num('shiftX',tx-tile.x);tile.draw.forEach(draw=>draw(overviewLOD||pass||Math.abs(tx-x)>90||Math.abs(tz-z)>90))
+ }
+ if(cache){cachedX=x;cachedZ=z;cachedHeight=eye[1]}
+ }
+ if(cache)copyBackdrop()
+ num('shift',0);num('shiftX',0);moving.forEach((draw,j)=>{
+  if(picking)num('pass',-2-j)
+  draw(pass||(overviewLOD&&!picking)?parts[j]:null,pass)
+ })
+ }
+ if(!overviewLOD)drawFrame(1)
+ drawFrame(0)
+ pickFrame=()=>drawFrame(0,true)
+ requestAnimationFrame(animate)
+}
+requestAnimationFrame(animate)
+</script></html>
